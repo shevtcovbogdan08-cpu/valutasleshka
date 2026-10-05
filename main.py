@@ -18,7 +18,7 @@ TOKEN = os.environ.get('BOT_TOKEN')
 ADMIN_ID = int(os.environ.get('ADMIN_ID', 0))
 CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 3600))
 DB_PATH = os.environ.get('DB_PATH', 'bot.db')
-WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://твой_ник.github.io/currency-app/')
+WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://shevtcovbogdan08-cpu.github.io/currency-app/')
 
 CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH', 'AED']
 CURRENCY_NAMES = {
@@ -29,26 +29,26 @@ CURRENCY_NAMES = {
 
 TEXTS = {
     'ru': {
+        'menu_app': '📱 Открыть приложение',
         'menu_rate': '💱 Курсы', 'menu_refresh': '🔄 Обновить',
         'menu_convert': '💸 Конвертер', 'menu_trend': '📈 Тренд',
         'menu_history': '📊 История', 'menu_compare': '⚖️ Сравнить',
         'menu_portfolio': '💼 Портфель', 'menu_alert': '🎯 Целевой',
         'menu_crypto': '💰 Крипта', 'menu_subs': '🔔 Подписки',
         'menu_lang': '🌐 Язык', 'menu_back': '◀️ Назад',
-        'menu_app': '📱 Открыть приложение',
         'rates_header': '💱 *Курсы к рублю:*',
         'menu_label': 'Меню 👇',
         'lang_ok': '✅ Язык: Русский',
         'no_data': '⚠️ Нет данных',
     },
     'en': {
+        'menu_app': '📱 Open app',
         'menu_rate': '💱 Rates', 'menu_refresh': '🔄 Refresh',
         'menu_convert': '💸 Convert', 'menu_trend': '📈 Trend',
         'menu_history': '📊 History', 'menu_compare': '⚖️ Compare',
         'menu_portfolio': '💼 Portfolio', 'menu_alert': '🎯 Alert',
         'menu_crypto': '💰 Crypto', 'menu_subs': '🔔 Alerts',
         'menu_lang': '🌐 Language', 'menu_back': '◀️ Back',
-        'menu_app': '📱 Open app',
         'rates_header': '💱 *Rates to RUB:*',
         'menu_label': 'Menu 👇',
         'lang_ok': '✅ Language: English',
@@ -608,7 +608,7 @@ async def post_init(app):
     sched.add_job(check_rates, 'interval', seconds=CHECK_INTERVAL, args=[app])
     sched.add_job(digest_loop, 'interval', minutes=1, args=[app])
     sched.start()
-    logging.info("✅ Автопроверка, алерты и сводка запущены")
+    logging.info(f"✅ Автопроверка запущена. WebApp: {WEBAPP_URL}")
 
 
 def main():
