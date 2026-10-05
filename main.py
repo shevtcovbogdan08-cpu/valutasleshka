@@ -2,6 +2,7 @@ import os
 import logging
 import io
 import requests
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
@@ -267,14 +268,18 @@ async def mysubs(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
 
 
-async def check_rates(context: ContextTypes.DEFAULT_TYPE) -> None:
+async def check_rates(app: Application) -> None:
+    """Фоновая проверка курсов через APScheduler."""
     global last_rates
     new_rates = get_rates()
     if not new_rates:
         return
+
     if not last_rates:
         last_rates = new_rates.copy()
+        logging.info(f"Стартовые курсы: {last_rates}")
         return
+
     for chat_id in list(subscribers):
         user_thr = thresholds.get(chat_id, {})
         for code, new_val in new_rates.items():
@@ -289,9 +294,10 @@ async def check_rates(context: ContextTypes.DEFAULT_TYPE) -> None:
                 else:
                     msg = f"📉 {code} упал на {abs(diff):.2f} ₽ → {new_val:.4f} ₽"
                 try:
-                    await context.bot.send_message(chat_id, msg)
+                    await app.bot.send_message(chat_id, msg)
                 except Exception as e:
                     logging.error(f"Send error {chat_id}: {e}")
+
     last_rates = new_rates.copy()
 
 
@@ -316,12 +322,12 @@ def main() -> None:
     app.add_handler(CommandHandler("mysubs", mysubs))
     app.add_handler(CallbackQueryHandler(button_click, pattern="^cur_"))
 
-    # Безопасная проверка job_queue
-    if app.job_queue:
-        app.job_queue.run_repeating(check_rates, interval=CHECK_INTERVAL, first=5)
-        print("✅ Автопроверка курсов включена")
-    else:
-        print("⚠️ job_queue недоступен — автоуведомления отключены")
+    # APScheduler — фоновая проверка курсов
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(check_rates, 'interval', seconds=CHECK_INTERVAL,
+                      args=[app], next_run_time=None)
+    scheduler.start()
+    logging.info(f"✅ Автопроверка включена (интервал {CHECK_INTERVAL} сек)")
 
     print("🤖 Бот запущен.")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
