@@ -59,7 +59,7 @@ def get_rates(codes=None):
 
 
 def build_chart(code):
-    """Возвращает URL картинки графика через QuickChart.io."""
+    """Строит график через QuickChart.io — возвращает URL картинки."""
     if code not in CHART_CURRENCIES:
         return None, f"⚠️ График для {code} недоступен.\nДоступно: {', '.join(CHART_CURRENCIES)}"
 
