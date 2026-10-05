@@ -1,7 +1,8 @@
 import os
+import json
 import logging
-import io
 import datetime as dt
+import urllib.parse
 import requests
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -17,7 +18,7 @@ CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 86400))
 
 CURRENCIES = ['USD', 'EUR', 'KZT']
 ALL_CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH']
-CHART_CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'JPY']  # поддерживает Frankfurter
+CHART_CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'JPY']
 CURRENCY_NAMES = {
     'USD': 'Доллар', 'EUR': 'Евро', 'KZT': 'Тенге',
     'GBP': 'Фунт', 'CNY': 'Юань', 'JPY': 'Йена',
@@ -58,14 +59,7 @@ def get_rates(codes=None):
 
 
 def build_chart(code):
-    """Строит график через Frankfurter (бесплатно, без ключа)."""
-    try:
-        import matplotlib
-        matplotlib.use('Agg')
-        import matplotlib.pyplot as plt
-    except ImportError:
-        return None, "⚠️ Графики временно недоступны (нет matplotlib)"
-
+    """Возвращает URL картинки графика через QuickChart.io."""
     if code not in CHART_CURRENCIES:
         return None, f"⚠️ График для {code} недоступен.\nДоступно: {', '.join(CHART_CURRENCIES)}"
 
@@ -75,7 +69,7 @@ def build_chart(code):
         url = f"https://api.frankfurter.dev/v1/{start}..{end}?base=EUR&symbols=RUB,{code}"
         data = requests.get(url, timeout=15).json()
     except Exception as e:
-        logging.error(f"Chart error: {e}")
+        logging.error(f"Chart data error: {e}")
         return None, "⚠️ Не удалось получить данные"
 
     rates = data.get("rates", {})
@@ -85,22 +79,33 @@ def build_chart(code):
     for d in dates:
         r = rates[d]
         if "RUB" in r and code in r and r[code] > 0:
-            values.append(r["RUB"] / r[code])
+            values.append(round(r["RUB"] / r[code], 4))
             valid_dates.append(d)
 
     if not values:
         return None, "⚠️ Нет данных"
 
-    plt.figure(figsize=(8, 4))
-    plt.plot(valid_dates, values, marker='o', color='#2E86DE')
-    plt.title(f"{code} к рублю за 30 дней")
-    plt.xlabel("Дата"); plt.ylabel("₽")
-    plt.xticks(rotation=45); plt.grid(alpha=0.3); plt.tight_layout()
-
-    buf = io.BytesIO()
-    plt.savefig(buf, format='png', dpi=100)
-    buf.seek(0); plt.close()
-    return buf, None
+    chart_config = {
+        "type": "line",
+        "data": {
+            "labels": valid_dates,
+            "datasets": [{
+                "label": f"{code}/RUB",
+                "data": values,
+                "borderColor": "#2E86DE",
+                "backgroundColor": "rgba(46,134,222,0.15)",
+                "fill": True,
+                "pointRadius": 3,
+            }]
+        },
+        "options": {
+            "title": {"display": True, "text": f"{code} к рублю за 30 дней"},
+            "legend": {"display": False},
+        }
+    }
+    encoded = urllib.parse.quote(json.dumps(chart_config))
+    img_url = f"https://quickchart.io/chart?c={encoded}&w=800&h=400&bkg=white"
+    return img_url, None
 
 
 def main_menu():
@@ -209,11 +214,11 @@ async def chart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if code not in ALL_CURRENCIES:
         await update.message.reply_text(f"Валюта {code} не поддерживается. См. /list")
         return
-    buf, err = build_chart(code)
+    img_url, err = build_chart(code)
     if err:
         await update.message.reply_text(err)
         return
-    await update.message.reply_photo(buf, caption=f"📈 {code}/RUB за 30 дней")
+    await update.message.reply_photo(img_url, caption=f"📈 {code}/RUB за 30 дней")
 
 
 async def crypto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -375,14 +380,14 @@ async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     if data.startswith("chart_"):
         code = data.split("_")[1]
         await query.edit_message_text(f"⏳ Строю график {code}...")
-        buf, err = build_chart(code)
+        img_url, err = build_chart(code)
         if err:
             await query.edit_message_text(err, reply_markup=back_menu())
             return
         await query.message.delete()
         await context.bot.send_photo(
             chat_id=query.message.chat_id,
-            photo=buf,
+            photo=img_url,
             caption=f"📈 {code}/RUB за 30 дней",
             reply_markup=back_menu()
         )
