@@ -280,8 +280,8 @@ async def convert(update, context):
             data = requests.get(
                 f"https://latest.currency-api.pages.dev/v1/currencies/{from_code.lower()}.json",
                 timeout=10).json()
-            rate = data[from_code.lower()][to_code.lower()]
-            result = amount * rate
+            rate_val = data[from_code.lower()][to_code.lower()]
+            result = amount * rate_val
             await update.message.reply_text(
                 f"💱 {amount} {from_code} = *{result:.4f} {to_code}*", parse_mode='Markdown')
         except Exception:
@@ -293,7 +293,7 @@ async def history(update, context):
     days = int(context.args[1]) if len(context.args) > 1 else 30
     if code not in CURRENCIES:
         await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
-    days = min(days, 60)
+    days = min(days, 90)
     step = max(1, days // 15)
     lines = [f"📊 *{code}/RUB за {days} дней:*"]
     for i in range(days, -1, -step):
@@ -354,8 +354,8 @@ async def portfolio(update, context):
         await update.message.reply_text("⚠️ Нет данных"); return
     total = 0; lines = ["💼 *Твой портфель:*\n"]
     for code, amount in rows:
-        rate = rates.get(code, 0); value = amount * rate; total += value
-        lines.append(f"{code}: {amount:.2f} × {rate:.2f} = *{value:,.2f} ₽*".replace(',', ' '))
+        rate_val = rates.get(code, 0); value = amount * rate_val; total += value
+        lines.append(f"{code}: {amount:.2f} × {rate_val:.2f} = *{value:,.2f} ₽*".replace(',', ' '))
     lines.append(f"\n💰 *Итого: {total:,.2f} ₽*".replace(',', ' '))
     lines.append("\n_Удалить: /remove USD_")
     await update.message.reply_text("\n".join(lines), parse_mode='Markdown',
@@ -408,6 +408,31 @@ async def delalert(update, context):
         await update.message.reply_text("ID — число"); return
     db_exec("DELETE FROM alerts WHERE id=? AND chat_id=?", (i, update.effective_chat.id))
     await update.message.reply_text(f"🗑 Алерт #{i} удалён")
+
+
+async def mysubs_webapp(update, context):
+    """Возвращает подписки пользователя из WebApp."""
+    subs = db_get_subs(update.effective_chat.id)
+    if not subs:
+        await update.message.reply_text("_Пусто_", parse_mode='Markdown')
+        return
+    lines = ["📋 *Подписки:*"]
+    for c, t in subs.items():
+        lines.append(f"{c}: порог {t} ₽")
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
+
+
+async def myalerts_webapp(update, context):
+    """Возвращает алерты пользователя из WebApp."""
+    rows = db_exec("SELECT id, code, direction, target FROM alerts WHERE chat_id=?",
+                   (update.effective_chat.id,), 'all')
+    if not rows:
+        await update.message.reply_text("_Пусто_", parse_mode='Markdown')
+        return
+    lines = ["🎯 *Алерты:*"]
+    for i, c, d, t in rows:
+        lines.append(f"#{i} {c} {d} {t} ₽")
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
 
 
 async def crypto(update, context):
@@ -538,6 +563,7 @@ async def webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         'myalerts': myalerts, 'subscribe': subscribe,
         'alert': alert, 'history': history, 'compare': compare,
         'digest': digest, 'portfolio': portfolio,
+        'mysubs_webapp': mysubs_webapp, 'myalerts_webapp': myalerts_webapp,
     }
     if cmd_name in handlers:
         await handlers[cmd_name](update, context)
@@ -580,8 +606,8 @@ async def button_click(update, context):
             await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=back_menu(chat_id)); return
         total = 0; lines = ["💼 *Портфель:*\n"]
         for code, amount in rows:
-            rate = rates.get(code, 0); value = amount * rate; total += value
-            lines.append(f"{code}: {amount:.2f} × {rate:.2f} = *{value:,.2f} ₽*".replace(',', ' '))
+            rate_val = rates.get(code, 0); value = amount * rate_val; total += value
+            lines.append(f"{code}: {amount:.2f} × {rate_val:.2f} = *{value:,.2f} ₽*".replace(',', ' '))
         lines.append(f"\n💰 *Итого: {total:,.2f} ₽*".replace(',', ' '))
         await q.edit_message_text("\n".join(lines), parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
     if data == "menu_alert":
@@ -686,6 +712,8 @@ def main():
     app.add_handler(CommandHandler("alert", alert))
     app.add_handler(CommandHandler("myalerts", myalerts))
     app.add_handler(CommandHandler("delalert", delalert))
+    app.add_handler(CommandHandler("mysubs_webapp", mysubs_webapp))
+    app.add_handler(CommandHandler("myalerts_webapp", myalerts_webapp))
     app.add_handler(CommandHandler("crypto", crypto))
     app.add_handler(CommandHandler("subscribe", subscribe))
     app.add_handler(CommandHandler("unsubscribe", unsubscribe))
