@@ -1,13 +1,14 @@
 import os
 import logging
 import io
+import datetime as dt
 import requests
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application, CommandHandler, CallbackQueryHandler,
-    MessageHandler, filters, ContextTypes
+    ContextTypes
 )
 
 TOKEN = os.environ.get('BOT_TOKEN')
@@ -16,6 +17,7 @@ CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 86400))
 
 CURRENCIES = ['USD', 'EUR', 'KZT']
 ALL_CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH']
+CHART_CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'JPY']  # поддерживает Frankfurter
 CURRENCY_NAMES = {
     'USD': 'Доллар', 'EUR': 'Евро', 'KZT': 'Тенге',
     'GBP': 'Фунт', 'CNY': 'Юань', 'JPY': 'Йена',
@@ -55,8 +57,53 @@ def get_rates(codes=None):
         return None
 
 
+def build_chart(code):
+    """Строит график через Frankfurter (бесплатно, без ключа)."""
+    try:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return None, "⚠️ Графики временно недоступны (нет matplotlib)"
+
+    if code not in CHART_CURRENCIES:
+        return None, f"⚠️ График для {code} недоступен.\nДоступно: {', '.join(CHART_CURRENCIES)}"
+
+    end = dt.date.today()
+    start = end - dt.timedelta(days=30)
+    try:
+        url = f"https://api.frankfurter.dev/v1/{start}..{end}?base=EUR&symbols=RUB,{code}"
+        data = requests.get(url, timeout=15).json()
+    except Exception as e:
+        logging.error(f"Chart error: {e}")
+        return None, "⚠️ Не удалось получить данные"
+
+    rates = data.get("rates", {})
+    dates = sorted(rates.keys())
+    values = []
+    valid_dates = []
+    for d in dates:
+        r = rates[d]
+        if "RUB" in r and code in r and r[code] > 0:
+            values.append(r["RUB"] / r[code])
+            valid_dates.append(d)
+
+    if not values:
+        return None, "⚠️ Нет данных"
+
+    plt.figure(figsize=(8, 4))
+    plt.plot(valid_dates, values, marker='o', color='#2E86DE')
+    plt.title(f"{code} к рублю за 30 дней")
+    plt.xlabel("Дата"); plt.ylabel("₽")
+    plt.xticks(rotation=45); plt.grid(alpha=0.3); plt.tight_layout()
+
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', dpi=100)
+    buf.seek(0); plt.close()
+    return buf, None
+
+
 def main_menu():
-    """Главное меню с кнопками."""
     kb = [
         [InlineKeyboardButton("💱 Курсы", callback_data="menu_rate"),
          InlineKeyboardButton("💸 Конвертер", callback_data="menu_convert")],
@@ -74,7 +121,6 @@ def back_menu():
 
 
 def currencies_menu(prefix):
-    """Меню выбора валюты. prefix = 'cur_' для курса, 'chart_' для графика."""
     kb = [
         [InlineKeyboardButton("🇺🇸 USD", callback_data=f"{prefix}USD"),
          InlineKeyboardButton("🇪🇺 EUR", callback_data=f"{prefix}EUR"),
@@ -158,12 +204,85 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text("Выбери валюту:", reply_markup=currencies_menu("cur_"))
 
 
+async def chart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    code = context.args[0].upper() if context.args else 'USD'
+    if code not in ALL_CURRENCIES:
+        await update.message.reply_text(f"Валюта {code} не поддерживается. См. /list")
+        return
+    buf, err = build_chart(code)
+    if err:
+        await update.message.reply_text(err)
+        return
+    await update.message.reply_photo(buf, caption=f"📈 {code}/RUB за 30 дней")
+
+
+async def crypto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not context.args:
+        await update.message.reply_text("Формат: /crypto BTC")
+        return
+    aliases = {'btc': 'bitcoin', 'eth': 'ethereum', 'ton': 'the-open-network',
+               'sol': 'solana', 'bnb': 'binancecoin', 'usdt': 'tether'}
+    coin = aliases.get(context.args[0].lower(), context.args[0].lower())
+    try:
+        url = f"https://api.coingecko.com/api/v3/simple/price?ids={coin}&vs_currencies=rub,usd"
+        data = requests.get(url, timeout=10).json()
+    except Exception as e:
+        logging.error(f"Crypto error: {e}")
+        await update.message.reply_text("⚠️ Ошибка запроса")
+        return
+    if coin not in data:
+        await update.message.reply_text("Монета не найдена")
+        return
+    p = data[coin]
+    await update.message.reply_text(
+        f"💰 *{coin.upper()}*\n{p.get('rub', '?'):,} ₽\n${p.get('usd', '?')}".replace(',', ' '),
+        parse_mode='Markdown'
+    )
+
+
+async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if len(context.args) != 2:
+        await update.message.reply_text("Формат: /subscribe USD 2")
+        return
+    code = context.args[0].upper()
+    if code not in CURRENCIES:
+        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}")
+        return
+    try:
+        thr = float(context.args[1].replace(',', '.'))
+    except ValueError:
+        await update.message.reply_text("Порог должен быть числом")
+        return
+    chat_id = update.effective_chat.id
+    subscribers.add(chat_id)
+    thresholds.setdefault(chat_id, {})[code] = thr
+    await update.message.reply_text(f"✅ Уведомлю при изменении {code} на {thr} ₽+")
+
+
+async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    chat_id = update.effective_chat.id
+    subscribers.discard(chat_id)
+    thresholds.pop(chat_id, None)
+    await update.message.reply_text("🔕 Уведомления отключены.")
+
+
+async def mysubs(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    chat_id = update.effective_chat.id
+    subs = thresholds.get(chat_id, {})
+    if not subs:
+        await update.message.reply_text("Нет активных подписок.")
+        return
+    lines = ["📋 *Ваши подписки:*"]
+    for c, t in subs.items():
+        lines.append(f"{CURRENCY_NAMES.get(c, c)} ({c}): порог {t} ₽")
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
+
+
 async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     await query.answer()
     data = query.data
 
-    # Главное меню
     if data == "menu_back":
         await query.edit_message_text("Главное меню 👇", reply_markup=main_menu())
         return
@@ -173,7 +292,7 @@ async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
             "📖 *Справка*\n\n"
             "💱 Курсы — актуальные курсы\n"
             "💸 Конвертер — `/convert 100 USD`\n"
-            "📈 График — график за 7 дней\n"
+            "📈 График — график за 30 дней\n"
             "💰 Крипта — `/crypto BTC`\n"
             "🔔 Подписки — `/subscribe USD 2`\n"
             "📋 Мои подписки — список\n"
@@ -240,7 +359,6 @@ async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
                                        reply_markup=back_menu())
         return
 
-    # Выбор валюты для курса
     if data.startswith("cur_"):
         code = data.split("_")[1]
         rates = get_rates([code])
@@ -254,177 +372,21 @@ async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         )
         return
 
-    # График по валюте
     if data.startswith("chart_"):
         code = data.split("_")[1]
         await query.edit_message_text(f"⏳ Строю график {code}...")
-        try:
-            import matplotlib
-            matplotlib.use('Agg')
-            import matplotlib.pyplot as plt
-        except ImportError:
-            await query.edit_message_text("⚠️ Графики временно недоступны",
-                                           reply_markup=back_menu())
+        buf, err = build_chart(code)
+        if err:
+            await query.edit_message_text(err, reply_markup=back_menu())
             return
-
-        try:
-            url = "https://allratestoday.com/api/historical-rates"
-            params = {"source": "RUB", "target": code, "period": "7d"}
-            headers = {"Authorization": f"Bearer {ALLRATES_API_KEY}"}
-            data_resp = requests.get(url, params=params, headers=headers, timeout=15).json()
-        except Exception as e:
-            logging.error(f"Chart error: {e}")
-            await query.edit_message_text("⚠️ Не удалось получить данные",
-                                           reply_markup=back_menu())
-            return
-
-        points = data_resp if isinstance(data_resp, list) else data_resp.get("rates", [])
-        if not points:
-            await query.edit_message_text("⚠️ Нет данных", reply_markup=back_menu())
-            return
-
-        dates = [p.get("date") or p.get("time") for p in points]
-        values = []
-        for p in points:
-            rv = p.get("rate")
-            if rv and rv > 0:
-                values.append(round(1 / rv, 4))
-
-        if not values:
-            await query.edit_message_text("⚠️ Нет данных", reply_markup=back_menu())
-            return
-
-        plt.figure(figsize=(8, 4))
-        plt.plot(dates[:len(values)], values, marker='o', color='#2E86DE')
-        plt.title(f"{code} к рублю за 7 дней")
-        plt.xlabel("Дата"); plt.ylabel("₽")
-        plt.xticks(rotation=45); plt.grid(alpha=0.3); plt.tight_layout()
-
-        buf = io.BytesIO()
-        plt.savefig(buf, format='png', dpi=100)
-        buf.seek(0); plt.close()
-
         await query.message.delete()
         await context.bot.send_photo(
             chat_id=query.message.chat_id,
             photo=buf,
-            caption=f"📈 {code}/RUB за 7 дней",
+            caption=f"📈 {code}/RUB за 30 дней",
             reply_markup=back_menu()
         )
         return
-
-
-async def chart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    code = context.args[0].upper() if context.args else 'USD'
-    if code not in ALL_CURRENCIES:
-        await update.message.reply_text(f"Валюта {code} не поддерживается. См. /list")
-        return
-    try:
-        import matplotlib
-        matplotlib.use('Agg')
-        import matplotlib.pyplot as plt
-    except ImportError:
-        await update.message.reply_text("⚠️ Графики временно недоступны (нет matplotlib)")
-        return
-
-    try:
-        url = "https://allratestoday.com/api/historical-rates"
-        params = {"source": "RUB", "target": code, "period": "7d"}
-        headers = {"Authorization": f"Bearer {ALLRATES_API_KEY}"}
-        data = requests.get(url, params=params, headers=headers, timeout=15).json()
-    except Exception as e:
-        logging.error(f"Chart error: {e}")
-        await update.message.reply_text("⚠️ Не удалось получить данные")
-        return
-
-    points = data if isinstance(data, list) else data.get("rates", [])
-    if not points:
-        await update.message.reply_text("⚠️ Нет данных")
-        return
-
-    dates = [p.get("date") or p.get("time") for p in points]
-    values = []
-    for p in points:
-        rv = p.get("rate")
-        if rv and rv > 0:
-            values.append(round(1 / rv, 4))
-
-    if not values:
-        await update.message.reply_text("⚠️ Нет данных")
-        return
-
-    plt.figure(figsize=(8, 4))
-    plt.plot(dates[:len(values)], values, marker='o', color='#2E86DE')
-    plt.title(f"{code} к рублю за 7 дней")
-    plt.xlabel("Дата"); plt.ylabel("₽")
-    plt.xticks(rotation=45); plt.grid(alpha=0.3); plt.tight_layout()
-
-    buf = io.BytesIO()
-    plt.savefig(buf, format='png', dpi=100)
-    buf.seek(0); plt.close()
-    await update.message.reply_photo(buf, caption=f"📈 {code}/RUB за 7 дней")
-
-
-async def crypto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if not context.args:
-        await update.message.reply_text("Формат: /crypto BTC")
-        return
-    aliases = {'btc': 'bitcoin', 'eth': 'ethereum', 'ton': 'the-open-network',
-               'sol': 'solana', 'bnb': 'binancecoin', 'usdt': 'tether'}
-    coin = aliases.get(context.args[0].lower(), context.args[0].lower())
-    try:
-        url = f"https://api.coingecko.com/api/v3/simple/price?ids={coin}&vs_currencies=rub,usd"
-        data = requests.get(url, timeout=10).json()
-    except Exception as e:
-        logging.error(f"Crypto error: {e}")
-        await update.message.reply_text("⚠️ Ошибка запроса")
-        return
-    if coin not in data:
-        await update.message.reply_text("Монета не найдена")
-        return
-    p = data[coin]
-    await update.message.reply_text(
-        f"💰 *{coin.upper()}*\n{p.get('rub', '?'):,} ₽\n${p.get('usd', '?')}".replace(',', ' '),
-        parse_mode='Markdown'
-    )
-
-
-async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if len(context.args) != 2:
-        await update.message.reply_text("Формат: /subscribe USD 2")
-        return
-    code = context.args[0].upper()
-    if code not in CURRENCIES:
-        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}")
-        return
-    try:
-        thr = float(context.args[1].replace(',', '.'))
-    except ValueError:
-        await update.message.reply_text("Порог должен быть числом")
-        return
-    chat_id = update.effective_chat.id
-    subscribers.add(chat_id)
-    thresholds.setdefault(chat_id, {})[code] = thr
-    await update.message.reply_text(f"✅ Уведомлю при изменении {code} на {thr} ₽+")
-
-
-async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat_id = update.effective_chat.id
-    subscribers.discard(chat_id)
-    thresholds.pop(chat_id, None)
-    await update.message.reply_text("🔕 Уведомления отключены.")
-
-
-async def mysubs(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat_id = update.effective_chat.id
-    subs = thresholds.get(chat_id, {})
-    if not subs:
-        await update.message.reply_text("Нет активных подписок.")
-        return
-    lines = ["📋 *Ваши подписки:*"]
-    for c, t in subs.items():
-        lines.append(f"{CURRENCY_NAMES.get(c, c)} ({c}): порог {t} ₽")
-    await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
 
 
 async def check_rates(app: Application) -> None:
