@@ -1,7 +1,6 @@
 import os
 import logging
 import io
-import datetime
 import requests
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -317,7 +316,12 @@ def main() -> None:
     app.add_handler(CommandHandler("mysubs", mysubs))
     app.add_handler(CallbackQueryHandler(button_click, pattern="^cur_"))
 
-    app.job_queue.run_repeating(check_rates, interval=CHECK_INTERVAL, first=5)
+    # Безопасная проверка job_queue
+    if app.job_queue:
+        app.job_queue.run_repeating(check_rates, interval=CHECK_INTERVAL, first=5)
+        print("✅ Автопроверка курсов включена")
+    else:
+        print("⚠️ job_queue недоступен — автоуведомления отключены")
 
     print("🤖 Бот запущен.")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
