@@ -21,11 +21,14 @@ CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 3600))
 DB_PATH = os.environ.get('DB_PATH', 'bot.db')
 WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://shevtcovbogdan08-cpu.github.io/currency-app/')
 
-CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH', 'AED']
+CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH', 'AED',
+              'CHF', 'CAD', 'AUD', 'KRW', 'INR', 'BRL']
 CURRENCY_NAMES = {
     'USD': 'Доллар', 'EUR': 'Евро', 'KZT': 'Тенге',
     'GBP': 'Фунт', 'CNY': 'Юань', 'JPY': 'Йена',
-    'TRY': 'Лира', 'UAH': 'Гривна', 'AED': 'Дирхам'
+    'TRY': 'Лира', 'UAH': 'Гривна', 'AED': 'Дирхам',
+    'CHF': 'Франк', 'CAD': 'Канадский доллар', 'AUD': 'Австралийский доллар',
+    'KRW': 'Вона', 'INR': 'Рупия', 'BRL': 'Реал',
 }
 
 TEXTS = {
@@ -247,19 +250,42 @@ async def trend(update, context):
 
 
 async def convert(update, context):
-    if len(context.args) != 2:
-        await update.message.reply_text("Формат: /convert 100 USD"); return
+    if len(context.args) not in (2, 3):
+        await update.message.reply_text(
+            "Формат:\n"
+            "`/convert 100 USD` — в рубли\n"
+            "`/convert 100 USD EUR` — между валютами",
+            parse_mode='Markdown'); return
     try:
         amount = float(context.args[0].replace(',', '.'))
-        code = context.args[1].upper()
+        from_code = context.args[1].upper()
+        to_code = context.args[2].upper() if len(context.args) == 3 else 'RUB'
     except ValueError:
         await update.message.reply_text("Сумма должна быть числом"); return
-    if code not in CURRENCIES:
-        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
-    rates = get_rates([code])
-    if not rates or code not in rates:
-        await update.message.reply_text("⚠️ Нет курса"); return
-    await update.message.reply_text(f"💱 {amount} {code} = *{amount * rates[code]:.2f} ₽*", parse_mode='Markdown')
+
+    if from_code not in CURRENCIES:
+        await update.message.reply_text(f"Валюта {from_code} не поддерживается"); return
+    if to_code != 'RUB' and to_code not in CURRENCIES:
+        await update.message.reply_text(f"Валюта {to_code} не поддерживается"); return
+
+    if to_code == 'RUB':
+        rates = get_rates([from_code])
+        if not rates or from_code not in rates:
+            await update.message.reply_text("⚠️ Нет курса"); return
+        result = amount * rates[from_code]
+        await update.message.reply_text(
+            f"💱 {amount} {from_code} = *{result:.2f} ₽*", parse_mode='Markdown')
+    else:
+        try:
+            data = requests.get(
+                f"https://latest.currency-api.pages.dev/v1/currencies/{from_code.lower()}.json",
+                timeout=10).json()
+            rate = data[from_code.lower()][to_code.lower()]
+            result = amount * rate
+            await update.message.reply_text(
+                f"💱 {amount} {from_code} = *{result:.4f} {to_code}*", parse_mode='Markdown')
+        except Exception:
+            await update.message.reply_text("⚠️ Не удалось сконвертировать")
 
 
 async def history(update, context):
@@ -538,7 +564,7 @@ async def button_click(update, context):
             await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=back_menu(chat_id)); return
         await q.edit_message_text(rates_text(rates), parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
     if data == "menu_convert":
-        await q.edit_message_text("💸 `/convert 100 USD`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+        await q.edit_message_text("💸 `/convert 100 USD`\n`/convert 100 USD EUR`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
     if data == "menu_trend":
         await q.edit_message_text("📈 Выбери валюту:", reply_markup=currencies_menu("trend_")); return
     if data == "menu_history":
