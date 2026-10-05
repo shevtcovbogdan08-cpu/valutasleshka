@@ -16,7 +16,7 @@ from telegram.ext import (
 # ⚙️ Настройки из переменных окружения
 TOKEN = os.environ.get('BOT_TOKEN')
 ALLRATES_API_KEY = os.environ.get('ALLRATES_API_KEY')
-CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 60))
+CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 86400))  # раз в сутки по умолч.
 
 CURRENCIES = ['USD', 'EUR', 'KZT']
 ALL_CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH']
@@ -39,7 +39,7 @@ ALLRATES_BASE = "https://allratestoday.com/api/v1"
 
 
 def get_rates(codes=None):
-    """Курсы валют к рублю через AllRatesToday (обновление каждые 60 сек)."""
+    """Курсы валют к рублю через AllRatesToday."""
     codes = codes or CURRENCIES
     try:
         url = f"{ALLRATES_BASE}/rates"
@@ -48,8 +48,6 @@ def get_rates(codes=None):
         r = requests.get(url, params=params, headers=headers, timeout=10)
         r.raise_for_status()
         data = r.json()
-        # Ответ: [{"rate": 0.011, "source": "RUB", "target": "USD", ...}, ...]
-        # rate = сколько target за 1 RUB → переворачиваем в RUB за 1 target
         result = {}
         for item in data:
             target = item.get("target")
@@ -64,7 +62,7 @@ def get_rates(codes=None):
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
-        "👋 Привет! Я слежу за курсами валют к рублю в реальном времени.\n\n"
+        "👋 Привет! Я слежу за курсами валют к рублю.\n\n"
         "📌 Команды:\n"
         "/rate — текущие курсы\n"
         "/buttons — выбор валюты кнопками\n"
