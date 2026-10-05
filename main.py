@@ -1,4 +1,5 @@
 import os
+import json
 import logging
 import sqlite3
 import datetime as dt
@@ -11,7 +12,7 @@ from telegram import (
 )
 from telegram.ext import (
     Application, CommandHandler, CallbackQueryHandler,
-    InlineQueryHandler, ContextTypes
+    InlineQueryHandler, MessageHandler, filters, ContextTypes
 )
 
 TOKEN = os.environ.get('BOT_TOKEN')
@@ -487,6 +488,37 @@ async def inline_query(update, context):
     await update.inline_query.answer(results, cache_time=60)
 
 
+async def webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Принимает команды из WebApp и выполняет их."""
+    try:
+        data = update.effective_message.web_app_data.data
+        payload = json.loads(data)
+        cmd = payload.get('cmd', '')
+    except Exception:
+        cmd = update.effective_message.web_app_data.data if update.effective_message.web_app_data else ''
+
+    if not cmd.startswith('/'):
+        await update.message.reply_text(f"Команда: {cmd}")
+        return
+
+    parts = cmd[1:].split()
+    if not parts:
+        return
+    cmd_name = parts[0]
+    context.args = parts[1:]
+
+    handlers = {
+        'rate': rate, 'lang': lang_cmd, 'mysubs': mysubs,
+        'myalerts': myalerts, 'subscribe': subscribe,
+        'alert': alert, 'history': history, 'compare': compare,
+        'digest': digest, 'portfolio': portfolio,
+    }
+    if cmd_name in handlers:
+        await handlers[cmd_name](update, context)
+    else:
+        await update.message.reply_text(f"Неизвестная команда: {cmd}")
+
+
 async def button_click(update, context):
     q = update.callback_query
     await q.answer()
@@ -636,6 +668,7 @@ def main():
     app.add_handler(CommandHandler("digest", digest))
     app.add_handler(CommandHandler("stats", stats))
     app.add_handler(InlineQueryHandler(inline_query))
+    app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, webapp_data))
     app.add_handler(CallbackQueryHandler(button_click, pattern="^(menu_|lang_|trend_)"))
 
     print("🤖 Бот запущен.")
