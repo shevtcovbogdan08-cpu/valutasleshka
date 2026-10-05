@@ -3,6 +3,7 @@ import json
 import logging
 import datetime as dt
 import urllib.parse
+import xml.etree.ElementTree as ET
 import requests
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -18,11 +19,17 @@ CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 86400))
 
 CURRENCIES = ['USD', 'EUR', 'KZT']
 ALL_CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH']
-CHART_CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'JPY']
+CHART_CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'JPY', 'KZT']
 CURRENCY_NAMES = {
     'USD': 'Доллар', 'EUR': 'Евро', 'KZT': 'Тенге',
     'GBP': 'Фунт', 'CNY': 'Юань', 'JPY': 'Йена',
     'TRY': 'Лира', 'UAH': 'Гривна'
+}
+
+# Коды валют ЦБ РФ для истории
+CBR_CODES = {
+    'USD': 'R01235', 'EUR': 'R01239', 'CNY': 'R01375',
+    'GBP': 'R01035', 'JPY': 'R01820', 'KZT': 'R01335',
 }
 
 last_rates = {}
@@ -59,31 +66,47 @@ def get_rates(codes=None):
 
 
 def build_chart(code):
-    """Строит график через QuickChart.io — возвращает URL картинки."""
-    if code not in CHART_CURRENCIES:
-        return None, f"⚠️ График для {code} недоступен.\nДоступно: {', '.join(CHART_CURRENCIES)}"
+    """График через ЦБ РФ + QuickChart.io."""
+    if code not in CBR_CODES:
+        return None, f"⚠️ График для {code} недоступен.\nДоступно: {', '.join(CBR_CODES.keys())}"
 
     end = dt.date.today()
     start = end - dt.timedelta(days=30)
+    d1 = start.strftime("%d/%m/%Y")
+    d2 = end.strftime("%d/%m/%Y")
+    val_code = CBR_CODES[code]
+
     try:
-        url = f"https://api.frankfurter.dev/v1/{start}..{end}?base=EUR&symbols=RUB,{code}"
-        data = requests.get(url, timeout=15).json()
+        url = (f"https://www.cbr.ru/scripts/XML_dynamic.asp"
+               f"?date_req1={d1}&date_req2={d2}&VAL_NM_RQ={val_code}")
+        r = requests.get(url, timeout=15)
+        r.raise_for_status()
+        root = ET.fromstring(r.content)
     except Exception as e:
         logging.error(f"Chart data error: {e}")
         return None, "⚠️ Не удалось получить данные"
 
-    rates = data.get("rates", {})
-    dates = sorted(rates.keys())
-    values = []
     valid_dates = []
-    for d in dates:
-        r = rates[d]
-        if "RUB" in r and code in r and r[code] > 0:
-            values.append(round(r["RUB"] / r[code], 4))
-            valid_dates.append(d)
+    values = []
+    for record in root.findall("Record"):
+        date_str = record.get("Date")
+        nominal_el = record.find("Nominal")
+        value_el = record.find("Value")
+        if nominal_el is None or value_el is None:
+            continue
+        try:
+            nominal = float(nominal_el.text)
+            value = float(value_el.text.replace(",", "."))
+            rate = value / nominal
+            dd, mm, yyyy = date_str.split(".")
+            iso = f"{yyyy}-{mm}-{dd}"
+            valid_dates.append(iso)
+            values.append(round(rate, 4))
+        except Exception:
+            continue
 
     if not values:
-        return None, "⚠️ Нет данных"
+        return None, "⚠️ Нет данных от ЦБ РФ"
 
     chart_config = {
         "type": "line",
