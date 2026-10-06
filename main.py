@@ -17,7 +17,6 @@ from telegram.ext import (
 
 TOKEN = os.environ.get('BOT_TOKEN')
 ADMIN_ID = int(os.environ.get('ADMIN_ID', 0))
-LOG_CHANNEL = os.environ.get('LOG_CHANNEL', '')  # @channel or -100123
 CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 3600))
 DB_PATH = os.environ.get('DB_PATH', 'bot.db')
 WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://shevtcovbogdan08-cpu.github.io/currency-app/')
@@ -110,16 +109,6 @@ thresholds_cache = {}
 subscribers_cache = set()
 
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
-
-
-# ─── LOGGING ───────────────────────────────────────────────
-async def log_to_channel(app, text):
-    if not LOG_CHANNEL:
-        return
-    try:
-        await app.bot.send_message(LOG_CHANNEL, text[:4000])
-    except Exception as e:
-        logging.error(f"Log channel error: {e}")
 
 
 # ─── DB ────────────────────────────────────────────────────
@@ -218,7 +207,6 @@ def get_rate_historical(code, days_ago):
 
 
 def get_metals():
-    """Металлы из ЦБ РФ (XAU=золото, XAG=серебро, XPT=платина, XPD=палладий)."""
     try:
         data = requests.get("https://www.cbr-xml-daily.ru/daily_json.js", timeout=10).json()
         vals = data.get('Valute', {})
@@ -233,7 +221,6 @@ def get_metals():
 
 
 def get_oil():
-    """Нефть Brent и WTI через Yahoo Finance (неофициальный)."""
     result = {}
     for name, ticker in [('BRENT', 'BZ=F'), ('WTI', 'CL=F')]:
         try:
@@ -247,7 +234,6 @@ def get_oil():
 
 
 def get_stocks():
-    """Акции и индексы через Yahoo Finance."""
     tickers = {
         'S&P 500': '^GSPC',
         'Газпром': 'GAZP.ME',
@@ -272,7 +258,6 @@ def get_stocks():
 
 
 def get_forecast(code):
-    """Прогноз на завтра через линейную регрессию по 30 дням."""
     values = []
     for i in range(29, -1, -1):
         v = get_rate_historical(code, i)
@@ -286,7 +271,6 @@ def get_forecast(code):
     den = sum((i - x_mean) ** 2 for i in range(n))
     slope = num / den if den else 0
     forecast = values[-1] + slope
-    # Точность модели (R²)
     ss_tot = sum((v - y_mean) ** 2 for v in values)
     ss_res = sum((values[i] - (y_mean + slope * (i - x_mean))) ** 2 for i in range(n))
     r2 = 1 - ss_res / ss_tot if ss_tot else 0
@@ -414,15 +398,13 @@ async def forecast_cmd(update, context):
         await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
     f = get_forecast(code)
     if not f:
-        await update.message.reply_text("⚠️ Мало данных для прогноза"); return
+        await update.message.reply_text("⚠️ Мало данных"); return
     arrow = {"up": "📈", "down": "📉", "flat": "➖"}[f['trend']]
     conf = "высокая" if f['r2'] > 0.7 else ("средняя" if f['r2'] > 0.4 else "низкая")
     await update.message.reply_text(
-        f"🔮 *Прогноз {code} на завтра*\n\n"
-        f"Ожидаемый курс: *{f['tomorrow']:.2f} ₽* {arrow}\n"
-        f"Тренд: *{f['slope']:+.4f} ₽/день*\n"
-        f"Точность: *{conf}* (R²={f['r2']})\n\n"
-        f"_Прогноз не гарантия. Не финансовый совет._",
+        f"🔮 *Прогноз {code}*\n\nОжидаемый курс: *{f['tomorrow']:.2f} ₽* {arrow}\n"
+        f"Тренд: *{f['slope']:+.4f} ₽/день*\nТочность: *{conf}* (R²={f['r2']})\n\n"
+        f"_Не финансовый совет._",
         parse_mode='Markdown', reply_markup=back_menu(update.effective_chat.id))
 
 
@@ -463,7 +445,7 @@ async def stocks_cmd(update, context):
 
 async def convert(update, context):
     if len(context.args) not in (2, 3):
-        await update.message.reply_text("Формат: /convert 100 USD [EUR]", parse_mode='Markdown'); return
+        await update.message.reply_text("Формат: /convert 100 USD [EUR]"); return
     try:
         amount = float(context.args[0].replace(',', '.'))
         from_code = context.args[1].upper()
@@ -660,7 +642,7 @@ async def digest(update, context):
     val = context.args[0].lower()
     if val == 'off':
         db_set_digest(chat_id, None)
-        await update.message.reply_text("🔕 Сводка отключена"); return
+        await update.message.reply_text("🔕 Отключено"); return
     try:
         h, m = map(int, val.split(':'))
         assert 0 <= h < 24 and 0 <= m < 60
@@ -674,19 +656,16 @@ async def digest(update, context):
 # ─── ADMIN ─────────────────────────────────────────────────
 async def admin(update, context):
     if ADMIN_ID and update.effective_user.id != ADMIN_ID:
-        await update.message.reply_text("⛔ Нет доступа"); return
+        await update.message.reply_text("⛔"); return
     users = db_exec("SELECT COUNT(*) FROM users", (), 'one')[0]
     subs_count = db_exec("SELECT COUNT(*) FROM subs", (), 'one')[0]
     alerts_count = db_exec("SELECT COUNT(*) FROM alerts", (), 'one')[0]
     portfolios = db_exec("SELECT COUNT(DISTINCT chat_id) FROM portfolio", (), 'one')[0]
     await update.message.reply_text(
         f"👑 *Админ-панель*\n\n"
-        f"👥 Пользователей: *{users}*\n"
-        f"🔔 Подписок: *{subs_count}*\n"
-        f"🎯 Алертов: *{alerts_count}*\n"
-        f"💼 Портфелей: *{portfolios}*\n\n"
-        f"📢 `/broadcast текст` — рассылка\n"
-        f"📋 `/users` — список юзеров",
+        f"👥 Пользователей: *{users}*\n🔔 Подписок: *{subs_count}*\n"
+        f"🎯 Алертов: *{alerts_count}*\n💼 Портфелей: *{portfolios}*\n\n"
+        f"📢 `/broadcast текст`\n📋 `/users`",
         parse_mode='Markdown')
 
 
@@ -712,7 +691,7 @@ async def users_list(update, context):
     if ADMIN_ID and update.effective_user.id != ADMIN_ID:
         await update.message.reply_text("⛔"); return
     rows = db_exec("SELECT chat_id, username, first_name, lang FROM users LIMIT 50", (), 'all')
-    lines = [f"👥 *Пользователи (топ-50 из {len(rows)}):*"]
+    lines = [f"👥 *Пользователи (топ-50):*"]
     for cid, un, fn, lg in rows:
         lines.append(f"`{cid}` @{un or '-'} — {fn or '-'} ({lg})")
     await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
@@ -751,7 +730,7 @@ async def button_click(update, context):
 
     if data == "menu_back":
         await q.edit_message_text(tr(chat_id, 'menu_label'), reply_markup=main_menu(chat_id)); return
-    if data == "menu_refresh" or data == "menu_rate":
+    if data in ("menu_refresh", "menu_rate"):
         rates = get_rates()
         if not rates:
             await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=main_menu(chat_id)); return
