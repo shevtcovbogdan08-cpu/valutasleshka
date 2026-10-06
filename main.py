@@ -33,6 +33,7 @@ CURRENCY_NAMES = {
 
 AUTO_CURRENCIES = ['USD', 'EUR', 'KZT']
 AUTO_THRESHOLD = 1.0
+SUPPORTED_LANGS = ('ru', 'en', 'de', 'fr', 'es', 'tr')
 
 TEXTS = {
     'ru': {
@@ -58,7 +59,55 @@ TEXTS = {
         'menu_label': 'Menu 👇',
         'lang_ok': '✅ Language: English',
         'no_data': '⚠️ No data',
-    }
+    },
+    'de': {
+        'menu_app': '📱 App öffnen',
+        'menu_rate': '💱 Kurse', 'menu_refresh': '🔄 Aktualisieren',
+        'menu_convert': '💸 Umrechner', 'menu_trend': '📈 Trend',
+        'menu_history': '📊 Verlauf', 'menu_compare': '⚖️ Vergleichen',
+        'menu_portfolio': '💼 Portfolio', 'menu_alert': '🎯 Alarm',
+        'menu_crypto': '💰 Krypto', 'menu_subs': '🔔 Benachrichtigungen',
+        'menu_lang': '🌐 Sprache', 'menu_back': '◀️ Zurück',
+        'menu_label': 'Menü 👇',
+        'lang_ok': '✅ Sprache: Deutsch',
+        'no_data': '⚠️ Keine Daten',
+    },
+    'fr': {
+        'menu_app': '📱 Ouvrir l\'app',
+        'menu_rate': '💱 Taux', 'menu_refresh': '🔄 Actualiser',
+        'menu_convert': '💸 Convertir', 'menu_trend': '📈 Tendance',
+        'menu_history': '📊 Historique', 'menu_compare': '⚖️ Comparer',
+        'menu_portfolio': '💼 Portefeuille', 'menu_alert': '🎯 Alerte',
+        'menu_crypto': '💰 Crypto', 'menu_subs': '🔔 Alertes',
+        'menu_lang': '🌐 Langue', 'menu_back': '◀️ Retour',
+        'menu_label': 'Menu 👇',
+        'lang_ok': '✅ Langue : Français',
+        'no_data': '⚠️ Pas de données',
+    },
+    'es': {
+        'menu_app': '📱 Abrir app',
+        'menu_rate': '💱 Tasas', 'menu_refresh': '🔄 Actualizar',
+        'menu_convert': '💸 Convertir', 'menu_trend': '📈 Tendencia',
+        'menu_history': '📊 Historial', 'menu_compare': '⚖️ Comparar',
+        'menu_portfolio': '💼 Portafolio', 'menu_alert': '🎯 Alerta',
+        'menu_crypto': '💰 Cripto', 'menu_subs': '🔔 Alertas',
+        'menu_lang': '🌐 Idioma', 'menu_back': '◀️ Atrás',
+        'menu_label': 'Menú 👇',
+        'lang_ok': '✅ Idioma: Español',
+        'no_data': '⚠️ Sin datos',
+    },
+    'tr': {
+        'menu_app': '📱 Uygulamayı aç',
+        'menu_rate': '💱 Kurlar', 'menu_refresh': '🔄 Yenile',
+        'menu_convert': '💸 Çevirici', 'menu_trend': '📈 Trend',
+        'menu_history': '📊 Geçmiş', 'menu_compare': '⚖️ Karşılaştır',
+        'menu_portfolio': '💼 Portföy', 'menu_alert': '🎯 Alarm',
+        'menu_crypto': '💰 Kripto', 'menu_subs': '🔔 Bildirimler',
+        'menu_lang': '🌐 Dil', 'menu_back': '◀️ Geri',
+        'menu_label': 'Menü 👇',
+        'lang_ok': '✅ Dil: Türkçe',
+        'no_data': '⚠️ Veri yok',
+    },
 }
 
 last_rates = {}
@@ -208,18 +257,27 @@ def rates_text(rates):
 async def start(update, context):
     chat_id = update.effective_chat.id
     db_get_user(chat_id)
-    # Автоуведомления для новых пользователей
     if not db_get_subs(chat_id):
         for c in AUTO_CURRENCIES:
             db_add_sub(chat_id, c, AUTO_THRESHOLD)
     name = update.effective_user.first_name or "друг"
-    text = (
-        f"⚡️ *{name}*, привет!\n\n🛰 *Валютный Радар*\n\n"
-        "🔔 Автоуведомления включены: сообщу, если USD/EUR/KZT изменится на 1 ₽+\n\n"
-        "📱 В приложении всё наглядно\n\n"
-        "🌐 /lang en — English\n"
-        "🔕 /autosub off — выключить уведомления"
-    )
+    lang = db_get_user(chat_id)['lang']
+    if lang == 'ru':
+        text = (
+            f"⚡️ *{name}*, привет!\n\n🛰 *Валютный Радар*\n\n"
+            "🔔 Автоуведомления включены: сообщу, если USD/EUR/KZT изменится на 1 ₽+\n\n"
+            "📱 В приложении всё наглядно\n\n"
+            "🌐 /lang en|de|fr|es|tr — сменить язык\n"
+            "🔕 /autosub off — выключить уведомления"
+        )
+    else:
+        text = (
+            f"⚡️ *{name}*, hi!\n\n🛰 *Currency Radar*\n\n"
+            "🔔 Auto-notifications ON: USD/EUR/KZT changed by 1 ₽+\n\n"
+            "📱 Open the app for details\n\n"
+            "🌐 /lang ru|de|fr|es|tr — change language\n"
+            "🔕 /autosub off — disable notifications"
+        )
     await update.message.reply_text(text, parse_mode='Markdown', reply_markup=main_menu(chat_id))
 
 
@@ -497,8 +555,8 @@ async def mysubs(update, context):
 
 
 async def lang_cmd(update, context):
-    if not context.args or context.args[0].lower() not in ('ru', 'en'):
-        await update.message.reply_text("Формат: /lang ru или /lang en"); return
+    if not context.args or context.args[0].lower() not in SUPPORTED_LANGS:
+        await update.message.reply_text(f"Формат: /lang {'|'.join(SUPPORTED_LANGS)}"); return
     chat_id = update.effective_chat.id
     db_set_lang(chat_id, context.args[0].lower())
     await update.message.reply_text(tr(chat_id, 'lang_ok'), reply_markup=main_menu(chat_id))
@@ -635,6 +693,10 @@ async def button_click(update, context):
     if data == "menu_lang":
         kb = [[InlineKeyboardButton("🇷🇺 Русский", callback_data="lang_ru"),
                InlineKeyboardButton("🇬🇧 English", callback_data="lang_en")],
+              [InlineKeyboardButton("🇩🇪 Deutsch", callback_data="lang_de"),
+               InlineKeyboardButton("🇫🇷 Français", callback_data="lang_fr")],
+              [InlineKeyboardButton("🇪🇸 Español", callback_data="lang_es"),
+               InlineKeyboardButton("🇹🇷 Türkçe", callback_data="lang_tr")],
               [InlineKeyboardButton(tr(chat_id, 'menu_back'), callback_data="menu_back")]]
         await q.edit_message_text("Язык / Language:", reply_markup=InlineKeyboardMarkup(kb)); return
     if data.startswith("lang_"):
@@ -660,7 +722,6 @@ async def check_rates(app):
     if not new: return
     if not last_rates:
         last_rates = new.copy(); return
-    # Пороги
     for chat_id in list(subscribers_cache):
         user_thr = thresholds_cache.get(chat_id, {})
         for code, val in new.items():
@@ -677,7 +738,6 @@ async def check_rates(app):
                         parse_mode='Markdown')
                 except Exception as e:
                     logging.error(e)
-    # Целевые алерты
     for i, chat_id, code, direction, target in db_exec(
             "SELECT id, chat_id, code, direction, target FROM alerts", (), 'all'):
         val = new.get(code)
