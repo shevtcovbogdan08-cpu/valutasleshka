@@ -17,97 +17,92 @@ from telegram.ext import (
 
 TOKEN = os.environ.get('BOT_TOKEN')
 ADMIN_ID = int(os.environ.get('ADMIN_ID', 0))
+LOG_CHANNEL = os.environ.get('LOG_CHANNEL', '')  # @channel or -100123
 CHECK_INTERVAL = int(os.environ.get('CHECK_INTERVAL', 3600))
 DB_PATH = os.environ.get('DB_PATH', 'bot.db')
 WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://shevtcovbogdan08-cpu.github.io/currency-app/')
 
 CURRENCIES = ['USD', 'EUR', 'KZT', 'GBP', 'CNY', 'JPY', 'TRY', 'UAH', 'AED',
               'CHF', 'CAD', 'AUD', 'KRW', 'INR', 'BRL']
+
 CURRENCY_NAMES = {
-    'USD': 'Доллар', 'EUR': 'Евро', 'KZT': 'Тенге',
-    'GBP': 'Фунт', 'CNY': 'Юань', 'JPY': 'Йена',
-    'TRY': 'Лира', 'UAH': 'Гривна', 'AED': 'Дирхам',
-    'CHF': 'Франк', 'CAD': 'Канадский доллар', 'AUD': 'Австралийский доллар',
-    'KRW': 'Вона', 'INR': 'Рупия', 'BRL': 'Реал',
+    'USD': 'Доллар', 'EUR': 'Евро', 'KZT': 'Тенге', 'GBP': 'Фунт',
+    'CNY': 'Юань', 'JPY': 'Йена', 'TRY': 'Лира', 'UAH': 'Гривна',
+    'AED': 'Дирхам', 'CHF': 'Франк', 'CAD': 'Канадский доллар',
+    'AUD': 'Австралийский доллар', 'KRW': 'Вона', 'INR': 'Рупия', 'BRL': 'Реал',
 }
 
 AUTO_CURRENCIES = ['USD', 'EUR', 'KZT']
 AUTO_THRESHOLD = 1.0
-SUPPORTED_LANGS = ('ru', 'en', 'de', 'fr', 'es', 'tr')
+SUPPORTED_LANGS = ('ru', 'en', 'de', 'fr', 'es', 'tr', 'zh', 'ja', 'ar', 'it', 'pt')
 
 TEXTS = {
-    'ru': {
-        'menu_app': '📱 Открыть приложение',
-        'menu_rate': '💱 Курсы', 'menu_refresh': '🔄 Обновить',
-        'menu_convert': '💸 Конвертер', 'menu_trend': '📈 Тренд',
-        'menu_history': '📊 История', 'menu_compare': '⚖️ Сравнить',
-        'menu_portfolio': '💼 Портфель', 'menu_alert': '🎯 Целевой',
-        'menu_crypto': '💰 Крипта', 'menu_subs': '🔔 Подписки',
-        'menu_lang': '🌐 Язык', 'menu_back': '◀️ Назад',
-        'menu_label': 'Меню 👇',
-        'lang_ok': '✅ Язык: Русский',
-        'no_data': '⚠️ Нет данных',
-    },
-    'en': {
-        'menu_app': '📱 Open app',
-        'menu_rate': '💱 Rates', 'menu_refresh': '🔄 Refresh',
-        'menu_convert': '💸 Convert', 'menu_trend': '📈 Trend',
-        'menu_history': '📊 History', 'menu_compare': '⚖️ Compare',
-        'menu_portfolio': '💼 Portfolio', 'menu_alert': '🎯 Alert',
-        'menu_crypto': '💰 Crypto', 'menu_subs': '🔔 Alerts',
-        'menu_lang': '🌐 Language', 'menu_back': '◀️ Back',
-        'menu_label': 'Menu 👇',
-        'lang_ok': '✅ Language: English',
-        'no_data': '⚠️ No data',
-    },
-    'de': {
-        'menu_app': '📱 App öffnen',
-        'menu_rate': '💱 Kurse', 'menu_refresh': '🔄 Aktualisieren',
-        'menu_convert': '💸 Umrechner', 'menu_trend': '📈 Trend',
-        'menu_history': '📊 Verlauf', 'menu_compare': '⚖️ Vergleichen',
-        'menu_portfolio': '💼 Portfolio', 'menu_alert': '🎯 Alarm',
-        'menu_crypto': '💰 Krypto', 'menu_subs': '🔔 Benachrichtigungen',
-        'menu_lang': '🌐 Sprache', 'menu_back': '◀️ Zurück',
-        'menu_label': 'Menü 👇',
-        'lang_ok': '✅ Sprache: Deutsch',
-        'no_data': '⚠️ Keine Daten',
-    },
-    'fr': {
-        'menu_app': '📱 Ouvrir l\'app',
-        'menu_rate': '💱 Taux', 'menu_refresh': '🔄 Actualiser',
-        'menu_convert': '💸 Convertir', 'menu_trend': '📈 Tendance',
-        'menu_history': '📊 Historique', 'menu_compare': '⚖️ Comparer',
-        'menu_portfolio': '💼 Portefeuille', 'menu_alert': '🎯 Alerte',
-        'menu_crypto': '💰 Crypto', 'menu_subs': '🔔 Alertes',
-        'menu_lang': '🌐 Langue', 'menu_back': '◀️ Retour',
-        'menu_label': 'Menu 👇',
-        'lang_ok': '✅ Langue : Français',
-        'no_data': '⚠️ Pas de données',
-    },
-    'es': {
-        'menu_app': '📱 Abrir app',
-        'menu_rate': '💱 Tasas', 'menu_refresh': '🔄 Actualizar',
-        'menu_convert': '💸 Convertir', 'menu_trend': '📈 Tendencia',
-        'menu_history': '📊 Historial', 'menu_compare': '⚖️ Comparar',
-        'menu_portfolio': '💼 Portafolio', 'menu_alert': '🎯 Alerta',
-        'menu_crypto': '💰 Cripto', 'menu_subs': '🔔 Alertas',
-        'menu_lang': '🌐 Idioma', 'menu_back': '◀️ Atrás',
-        'menu_label': 'Menú 👇',
-        'lang_ok': '✅ Idioma: Español',
-        'no_data': '⚠️ Sin datos',
-    },
-    'tr': {
-        'menu_app': '📱 Uygulamayı aç',
-        'menu_rate': '💱 Kurlar', 'menu_refresh': '🔄 Yenile',
-        'menu_convert': '💸 Çevirici', 'menu_trend': '📈 Trend',
-        'menu_history': '📊 Geçmiş', 'menu_compare': '⚖️ Karşılaştır',
-        'menu_portfolio': '💼 Portföy', 'menu_alert': '🎯 Alarm',
-        'menu_crypto': '💰 Kripto', 'menu_subs': '🔔 Bildirimler',
-        'menu_lang': '🌐 Dil', 'menu_back': '◀️ Geri',
-        'menu_label': 'Menü 👇',
-        'lang_ok': '✅ Dil: Türkçe',
-        'no_data': '⚠️ Veri yok',
-    },
+    'ru': {'menu_app':'📱 Открыть приложение','menu_rate':'💱 Курсы','menu_refresh':'🔄 Обновить',
+           'menu_convert':'💸 Конвертер','menu_trend':'📈 Тренд','menu_history':'📊 История',
+           'menu_compare':'⚖️ Сравнить','menu_portfolio':'💼 Портфель','menu_alert':'🎯 Целевой',
+           'menu_crypto':'💰 Крипта','menu_subs':'🔔 Подписки','menu_lang':'🌐 Язык',
+           'menu_back':'◀️ Назад','menu_label':'Меню 👇','lang_ok':'✅ Язык: Русский',
+           'no_data':'⚠️ Нет данных'},
+    'en': {'menu_app':'📱 Open app','menu_rate':'💱 Rates','menu_refresh':'🔄 Refresh',
+           'menu_convert':'💸 Convert','menu_trend':'📈 Trend','menu_history':'📊 History',
+           'menu_compare':'⚖️ Compare','menu_portfolio':'💼 Portfolio','menu_alert':'🎯 Alert',
+           'menu_crypto':'💰 Crypto','menu_subs':'🔔 Alerts','menu_lang':'🌐 Language',
+           'menu_back':'◀️ Back','menu_label':'Menu 👇','lang_ok':'✅ Language: English',
+           'no_data':'⚠️ No data'},
+    'de': {'menu_app':'📱 App öffnen','menu_rate':'💱 Kurse','menu_refresh':'🔄 Aktualisieren',
+           'menu_convert':'💸 Umrechner','menu_trend':'📈 Trend','menu_history':'📊 Verlauf',
+           'menu_compare':'⚖️ Vergleichen','menu_portfolio':'💼 Portfolio','menu_alert':'🎯 Alarm',
+           'menu_crypto':'💰 Krypto','menu_subs':'🔔 Benachrichtigungen','menu_lang':'🌐 Sprache',
+           'menu_back':'◀️ Zurück','menu_label':'Menü 👇','lang_ok':'✅ Sprache: Deutsch',
+           'no_data':'⚠️ Keine Daten'},
+    'fr': {'menu_app':"📱 Ouvrir l'app",'menu_rate':'💱 Taux','menu_refresh':'🔄 Actualiser',
+           'menu_convert':'💸 Convertir','menu_trend':'📈 Tendance','menu_history':'📊 Historique',
+           'menu_compare':'⚖️ Comparer','menu_portfolio':'💼 Portefeuille','menu_alert':'🎯 Alerte',
+           'menu_crypto':'💰 Crypto','menu_subs':'🔔 Alertes','menu_lang':'🌐 Langue',
+           'menu_back':'◀️ Retour','menu_label':'Menu 👇','lang_ok':'✅ Langue : Français',
+           'no_data':'⚠️ Pas de données'},
+    'es': {'menu_app':'📱 Abrir app','menu_rate':'💱 Tasas','menu_refresh':'🔄 Actualizar',
+           'menu_convert':'💸 Convertir','menu_trend':'📈 Tendencia','menu_history':'📊 Historial',
+           'menu_compare':'⚖️ Comparar','menu_portfolio':'💼 Portafolio','menu_alert':'🎯 Alerta',
+           'menu_crypto':'💰 Cripto','menu_subs':'🔔 Alertas','menu_lang':'🌐 Idioma',
+           'menu_back':'◀️ Atrás','menu_label':'Menú 👇','lang_ok':'✅ Idioma: Español',
+           'no_data':'⚠️ Sin datos'},
+    'tr': {'menu_app':'📱 Uygulamayı aç','menu_rate':'💱 Kurlar','menu_refresh':'🔄 Yenile',
+           'menu_convert':'💸 Çevirici','menu_trend':'📈 Trend','menu_history':'📊 Geçmiş',
+           'menu_compare':'⚖️ Karşılaştır','menu_portfolio':'💼 Portföy','menu_alert':'🎯 Alarm',
+           'menu_crypto':'💰 Kripto','menu_subs':'🔔 Bildirimler','menu_lang':'🌐 Dil',
+           'menu_back':'◀️ Geri','menu_label':'Menü 👇','lang_ok':'✅ Dil: Türkçe',
+           'no_data':'⚠️ Veri yok'},
+    'zh': {'menu_app':'📱 打开应用','menu_rate':'💱 汇率','menu_refresh':'🔄 刷新',
+           'menu_convert':'💸 转换','menu_trend':'📈 趋势','menu_history':'📊 历史',
+           'menu_compare':'⚖️ 比较','menu_portfolio':'💼 投资组合','menu_alert':'🎯 提醒',
+           'menu_crypto':'💰 加密货币','menu_subs':'🔔 订阅','menu_lang':'🌐 语言',
+           'menu_back':'◀️ 返回','menu_label':'菜单 👇','lang_ok':'✅ 语言: 中文',
+           'no_data':'⚠️ 没有数据'},
+    'ja': {'menu_app':'📱 アプリを開く','menu_rate':'💱 レート','menu_refresh':'🔄 更新',
+           'menu_convert':'💸 変換','menu_trend':'📈 トレンド','menu_history':'📊 履歴',
+           'menu_compare':'⚖️ 比較','menu_portfolio':'💼 ポートフォリオ','menu_alert':'🎯 アラート',
+           'menu_crypto':'💰 クリプト','menu_subs':'🔔 通知','menu_lang':'🌐 言語',
+           'menu_back':'◀️ 戻る','menu_label':'メニュー 👇','lang_ok':'✅ 言語: 日本語',
+           'no_data':'⚠️ データなし'},
+    'ar': {'menu_app':'📱 فتح التطبيق','menu_rate':'💱 الأسعار','menu_refresh':'🔄 تحديث',
+           'menu_convert':'💸 تحويل','menu_trend':'📈 الاتجاه','menu_history':'📊 السجل',
+           'menu_compare':'⚖️ مقارنة','menu_portfolio':'💼 المحفظة','menu_alert':'🎯 تنبيه',
+           'menu_crypto':'💰 عملات رقمية','menu_subs':'🔔 اشتراكات','menu_lang':'🌐 اللغة',
+           'menu_back':'◀️ رجوع','menu_label':'القائمة 👇','lang_ok':'✅ اللغة: العربية',
+           'no_data':'⚠️ لا توجد بيانات'},
+    'it': {'menu_app':'📱 Apri app','menu_rate':'💱 Tassi','menu_refresh':'🔄 Aggiorna',
+           'menu_convert':'💸 Converti','menu_trend':'📈 Tendenza','menu_history':'📊 Cronologia',
+           'menu_compare':'⚖️ Confronta','menu_portfolio':'💼 Portafoglio','menu_alert':'🎯 Avviso',
+           'menu_crypto':'💰 Cripto','menu_subs':'🔔 Notifiche','menu_lang':'🌐 Lingua',
+           'menu_back':'◀️ Indietro','menu_label':'Menu 👇','lang_ok':'✅ Lingua: Italiano',
+           'no_data':'⚠️ Nessun dato'},
+    'pt': {'menu_app':'📱 Abrir app','menu_rate':'💱 Taxas','menu_refresh':'🔄 Atualizar',
+           'menu_convert':'💸 Converter','menu_trend':'📈 Tendência','menu_history':'📊 Histórico',
+           'menu_compare':'⚖️ Comparar','menu_portfolio':'💼 Portfólio','menu_alert':'🎯 Alerta',
+           'menu_crypto':'💰 Cripto','menu_subs':'🔔 Alertas','menu_lang':'🌐 Idioma',
+           'menu_back':'◀️ Voltar','menu_label':'Menu 👇','lang_ok':'✅ Idioma: Português',
+           'no_data':'⚠️ Sem dados'},
 }
 
 last_rates = {}
@@ -117,11 +112,21 @@ subscribers_cache = set()
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
 
 
+# ─── LOGGING ───────────────────────────────────────────────
+async def log_to_channel(app, text):
+    if not LOG_CHANNEL:
+        return
+    try:
+        await app.bot.send_message(LOG_CHANNEL, text[:4000])
+    except Exception as e:
+        logging.error(f"Log channel error: {e}")
+
+
 # ─── DB ────────────────────────────────────────────────────
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     conn.executescript("""
-    CREATE TABLE IF NOT EXISTS users (chat_id INTEGER PRIMARY KEY, lang TEXT DEFAULT 'ru', digest_time TEXT);
+    CREATE TABLE IF NOT EXISTS users (chat_id INTEGER PRIMARY KEY, lang TEXT DEFAULT 'ru', digest_time TEXT, username TEXT, first_name TEXT, joined TEXT);
     CREATE TABLE IF NOT EXISTS subs (chat_id INTEGER, code TEXT, threshold REAL, PRIMARY KEY (chat_id, code));
     CREATE TABLE IF NOT EXISTS alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER, code TEXT, direction TEXT, target REAL);
     CREATE TABLE IF NOT EXISTS portfolio (chat_id INTEGER, code TEXT, amount REAL, PRIMARY KEY (chat_id, code));
@@ -143,6 +148,12 @@ def db_get_user(chat_id):
         db_exec("INSERT INTO users (chat_id) VALUES (?)", (chat_id,))
         return {'lang': 'ru', 'digest_time': None}
     return {'lang': row[0] or 'ru', 'digest_time': row[1]}
+
+
+def db_register_user(chat_id, username, first_name):
+    db_exec("""INSERT INTO users (chat_id, username, first_name, joined) VALUES (?, ?, ?, ?)
+               ON CONFLICT(chat_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name""",
+            (chat_id, username or '', first_name or '', dt.datetime.utcnow().isoformat()))
 
 
 def db_set_lang(chat_id, lang):
@@ -176,6 +187,10 @@ def db_get_digest_users():
     return db_exec("SELECT chat_id, lang FROM users WHERE digest_time IS NOT NULL", (), 'all')
 
 
+def db_all_users():
+    return db_exec("SELECT chat_id FROM users", (), 'all')
+
+
 # ─── RATES ─────────────────────────────────────────────────
 def get_rates(codes=None):
     codes = codes or CURRENCIES
@@ -200,6 +215,87 @@ def get_rate_historical(code, days_ago):
         return round(1 / r, 4) if r else None
     except Exception:
         return None
+
+
+def get_metals():
+    """Металлы из ЦБ РФ (XAU=золото, XAG=серебро, XPT=платина, XPD=палладий)."""
+    try:
+        data = requests.get("https://www.cbr-xml-daily.ru/daily_json.js", timeout=10).json()
+        vals = data.get('Valute', {})
+        result = {}
+        for code in ['XAU', 'XAG', 'XPT', 'XPD']:
+            v = vals.get(code)
+            if v and v.get('Value'):
+                result[code] = round(v['Value'] / (v.get('Nominal', 1) or 1), 2)
+        return result if result else None
+    except Exception as e:
+        logging.error(f"Metals error: {e}"); return None
+
+
+def get_oil():
+    """Нефть Brent и WTI через Yahoo Finance (неофициальный)."""
+    result = {}
+    for name, ticker in [('BRENT', 'BZ=F'), ('WTI', 'CL=F')]:
+        try:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?interval=1d&range=1d"
+            data = requests.get(url, timeout=10, headers={'User-Agent': 'Mozilla/5.0'}).json()
+            price = data['chart']['result'][0]['meta']['regularMarketPrice']
+            result[name] = round(price, 2)
+        except Exception as e:
+            logging.warning(f"Oil {name} error: {e}")
+    return result if result else None
+
+
+def get_stocks():
+    """Акции и индексы через Yahoo Finance."""
+    tickers = {
+        'S&P 500': '^GSPC',
+        'Газпром': 'GAZP.ME',
+        'Сбер': 'SBER.ME',
+        'Мосбиржа': 'IMOEX.ME',
+        'Apple': 'AAPL',
+        'Tesla': 'TSLA',
+    }
+    result = {}
+    for name, ticker in tickers.items():
+        try:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?interval=1d&range=1d"
+            data = requests.get(url, timeout=10, headers={'User-Agent': 'Mozilla/5.0'}).json()
+            meta = data['chart']['result'][0]['meta']
+            price = meta.get('regularMarketPrice')
+            prev = meta.get('chartPreviousClose') or meta.get('previousClose')
+            change = ((price - prev) / prev * 100) if (price and prev) else 0
+            result[name] = {'price': round(price, 2), 'change': round(change, 2)}
+        except Exception as e:
+            logging.warning(f"Stock {name}: {e}")
+    return result if result else None
+
+
+def get_forecast(code):
+    """Прогноз на завтра через линейную регрессию по 30 дням."""
+    values = []
+    for i in range(29, -1, -1):
+        v = get_rate_historical(code, i)
+        if v: values.append(v)
+    if len(values) < 5:
+        return None
+    n = len(values)
+    x_mean = (n - 1) / 2
+    y_mean = sum(values) / n
+    num = sum((i - x_mean) * (values[i] - y_mean) for i in range(n))
+    den = sum((i - x_mean) ** 2 for i in range(n))
+    slope = num / den if den else 0
+    forecast = values[-1] + slope
+    # Точность модели (R²)
+    ss_tot = sum((v - y_mean) ** 2 for v in values)
+    ss_res = sum((values[i] - (y_mean + slope * (i - x_mean))) ** 2 for i in range(n))
+    r2 = 1 - ss_res / ss_tot if ss_tot else 0
+    return {
+        'tomorrow': round(forecast, 2),
+        'slope': round(slope, 4),
+        'r2': round(max(0, min(1, r2)), 2),
+        'trend': 'up' if slope > 0.01 else ('down' if slope < -0.01 else 'flat'),
+    }
 
 
 def tr(chat_id, key):
@@ -256,50 +352,37 @@ def rates_text(rates):
 # ─── HANDLERS ──────────────────────────────────────────────
 async def start(update, context):
     chat_id = update.effective_chat.id
-    db_get_user(chat_id)
+    u = update.effective_user
+    db_register_user(chat_id, u.username, u.first_name)
     if not db_get_subs(chat_id):
         for c in AUTO_CURRENCIES:
             db_add_sub(chat_id, c, AUTO_THRESHOLD)
-    name = update.effective_user.first_name or "друг"
-    lang = db_get_user(chat_id)['lang']
-    if lang == 'ru':
-        text = (
-            f"⚡️ *{name}*, привет!\n\n🛰 *Валютный Радар*\n\n"
-            "🔔 Автоуведомления включены: сообщу, если USD/EUR/KZT изменится на 1 ₽+\n\n"
-            "📱 В приложении всё наглядно\n\n"
-            "🌐 /lang en|de|fr|es|tr — сменить язык\n"
-            "🔕 /autosub off — выключить уведомления"
-        )
-    else:
-        text = (
-            f"⚡️ *{name}*, hi!\n\n🛰 *Currency Radar*\n\n"
-            "🔔 Auto-notifications ON: USD/EUR/KZT changed by 1 ₽+\n\n"
-            "📱 Open the app for details\n\n"
-            "🌐 /lang ru|de|fr|es|tr — change language\n"
-            "🔕 /autosub off — disable notifications"
-        )
+    name = u.first_name or "друг"
+    text = (
+        f"⚡️ *{name}*, привет!\n\n🛰 *Валютный Радар*\n\n"
+        "🔔 Автоуведомления: USD/EUR/KZT (порог 1 ₽)\n"
+        "📱 WebApp: курсы, металлы, нефть, акции, прогноз\n\n"
+        "🌐 /lang en|de|fr|es|tr|zh|ja|ar|it|pt\n"
+        "🔕 /autosub off — выключить уведомления"
+    )
     await update.message.reply_text(text, parse_mode='Markdown', reply_markup=main_menu(chat_id))
 
 
 async def autosub(update, context):
     chat_id = update.effective_chat.id
     if not context.args or context.args[0].lower() not in ('on', 'off'):
-        await update.message.reply_text("Формат: /autosub on | /autosub off")
-        return
+        await update.message.reply_text("Формат: /autosub on|off"); return
     if context.args[0].lower() == 'on':
         for c in AUTO_CURRENCIES:
             db_add_sub(chat_id, c, AUTO_THRESHOLD)
-        await update.message.reply_text("🔔 Автоуведомления включены (USD, EUR, KZT · порог 1 ₽)")
+        await update.message.reply_text("🔔 Включено")
     else:
         for c in AUTO_CURRENCIES:
             db_exec("DELETE FROM subs WHERE chat_id=? AND code=?", (chat_id, c))
         subs_left = db_get_subs(chat_id)
         if not subs_left:
-            subscribers_cache.discard(chat_id)
-            thresholds_cache.pop(chat_id, None)
-        else:
-            thresholds_cache[chat_id] = subs_left
-        await update.message.reply_text("🔕 Автоуведомления отключены")
+            subscribers_cache.discard(chat_id); thresholds_cache.pop(chat_id, None)
+        await update.message.reply_text("🔕 Выключено")
 
 
 async def rate(update, context):
@@ -325,51 +408,92 @@ async def trend(update, context):
         parse_mode='Markdown', reply_markup=back_menu(update.effective_chat.id))
 
 
+async def forecast_cmd(update, context):
+    code = context.args[0].upper() if context.args else 'USD'
+    if code not in CURRENCIES:
+        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
+    f = get_forecast(code)
+    if not f:
+        await update.message.reply_text("⚠️ Мало данных для прогноза"); return
+    arrow = {"up": "📈", "down": "📉", "flat": "➖"}[f['trend']]
+    conf = "высокая" if f['r2'] > 0.7 else ("средняя" if f['r2'] > 0.4 else "низкая")
+    await update.message.reply_text(
+        f"🔮 *Прогноз {code} на завтра*\n\n"
+        f"Ожидаемый курс: *{f['tomorrow']:.2f} ₽* {arrow}\n"
+        f"Тренд: *{f['slope']:+.4f} ₽/день*\n"
+        f"Точность: *{conf}* (R²={f['r2']})\n\n"
+        f"_Прогноз не гарантия. Не финансовый совет._",
+        parse_mode='Markdown', reply_markup=back_menu(update.effective_chat.id))
+
+
+async def metals_cmd(update, context):
+    m = get_metals()
+    if not m:
+        await update.message.reply_text("⚠️ Нет данных"); return
+    names = {'XAU': '🥇 Золото', 'XAG': '🥈 Серебро', 'XPT': '⚪ Платина', 'XPD': '⚫ Палладий'}
+    lines = ["💎 *Металлы (ЦБ РФ):*"]
+    for code, price in m.items():
+        lines.append(f"{names.get(code, code)}: *{price:,.2f} ₽*".replace(',', ' '))
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown',
+                                     reply_markup=back_menu(update.effective_chat.id))
+
+
+async def oil_cmd(update, context):
+    o = get_oil()
+    if not o:
+        await update.message.reply_text("⚠️ Нет данных"); return
+    lines = ["🛢 *Нефть:*"]
+    for name, price in o.items():
+        lines.append(f"{name}: *${price}*")
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown',
+                                     reply_markup=back_menu(update.effective_chat.id))
+
+
+async def stocks_cmd(update, context):
+    s = get_stocks()
+    if not s:
+        await update.message.reply_text("⚠️ Нет данных"); return
+    lines = ["📈 *Акции и индексы:*"]
+    for name, d in s.items():
+        arrow = "📈" if d['change'] > 0 else ("📉" if d['change'] < 0 else "➖")
+        lines.append(f"{name}: *{d['price']}* {arrow} {d['change']:+.2f}%")
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown',
+                                     reply_markup=back_menu(update.effective_chat.id))
+
+
 async def convert(update, context):
     if len(context.args) not in (2, 3):
-        await update.message.reply_text(
-            "Формат:\n"
-            "`/convert 100 USD` — в рубли\n"
-            "`/convert 100 USD EUR` — между валютами",
-            parse_mode='Markdown'); return
+        await update.message.reply_text("Формат: /convert 100 USD [EUR]", parse_mode='Markdown'); return
     try:
         amount = float(context.args[0].replace(',', '.'))
         from_code = context.args[1].upper()
         to_code = context.args[2].upper() if len(context.args) == 3 else 'RUB'
     except ValueError:
-        await update.message.reply_text("Сумма должна быть числом"); return
-
+        await update.message.reply_text("Сумма — число"); return
     if from_code not in CURRENCIES:
-        await update.message.reply_text(f"Валюта {from_code} не поддерживается"); return
+        await update.message.reply_text(f"Нет валюты {from_code}"); return
     if to_code != 'RUB' and to_code not in CURRENCIES:
-        await update.message.reply_text(f"Валюта {to_code} не поддерживается"); return
-
+        await update.message.reply_text(f"Нет валюты {to_code}"); return
     if to_code == 'RUB':
         rates = get_rates([from_code])
         if not rates or from_code not in rates:
             await update.message.reply_text("⚠️ Нет курса"); return
         result = amount * rates[from_code]
-        await update.message.reply_text(
-            f"💱 {amount} {from_code} = *{result:.2f} ₽*", parse_mode='Markdown')
+        await update.message.reply_text(f"💱 {amount} {from_code} = *{result:.2f} ₽*", parse_mode='Markdown')
     else:
         try:
-            data = requests.get(
-                f"https://latest.currency-api.pages.dev/v1/currencies/{from_code.lower()}.json",
-                timeout=10).json()
+            data = requests.get(f"https://latest.currency-api.pages.dev/v1/currencies/{from_code.lower()}.json", timeout=10).json()
             rate_val = data[from_code.lower()][to_code.lower()]
-            result = amount * rate_val
-            await update.message.reply_text(
-                f"💱 {amount} {from_code} = *{result:.4f} {to_code}*", parse_mode='Markdown')
+            await update.message.reply_text(f"💱 {amount} {from_code} = *{amount * rate_val:.4f} {to_code}*", parse_mode='Markdown')
         except Exception:
-            await update.message.reply_text("⚠️ Не удалось сконвертировать")
+            await update.message.reply_text("⚠️ Ошибка")
 
 
 async def history(update, context):
     code = context.args[0].upper() if context.args else 'USD'
-    days = int(context.args[1]) if len(context.args) > 1 else 30
+    days = min(int(context.args[1]) if len(context.args) > 1 else 30, 90)
     if code not in CURRENCIES:
         await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
-    days = min(days, 90)
     step = max(1, days // 15)
     lines = [f"📊 *{code}/RUB за {days} дней:*"]
     for i in range(days, -1, -step):
@@ -386,21 +510,34 @@ async def compare(update, context):
         await update.message.reply_text("Формат: /compare USD EUR"); return
     c1, c2 = context.args[0].upper(), context.args[1].upper()
     if c1 not in CURRENCIES or c2 not in CURRENCIES:
-        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
+        await update.message.reply_text("Валюта не найдена"); return
     rates = get_rates([c1, c2])
-    if not rates or c1 not in rates or c2 not in rates:
+    if not rates:
         await update.message.reply_text("⚠️ Нет данных"); return
-    r1, r2 = rates[c1], rates[c2]
+    r1, r2 = rates.get(c1, 0), rates.get(c2, 0)
     o1, o2 = get_rate_historical(c1, 7), get_rate_historical(c2, 7)
     t1 = ((r1 - o1) / o1 * 100) if o1 else 0
     t2 = ((r2 - o2) / o2 * 100) if o2 else 0
     better = c1 if t1 > t2 else c2
     await update.message.reply_text(
-        f"⚖️ *Сравнение за 7 дней*\n\n"
-        f"{c1}: *{r1:.2f} ₽* ({t1:+.2f}%)\n"
-        f"{c2}: *{r2:.2f} ₽* ({t2:+.2f}%)\n\n"
-        f"📈 Сильнее вырос: *{better}*",
-        parse_mode='Markdown', reply_markup=back_menu(update.effective_chat.id))
+        f"⚖️ *Сравнение*\n\n{c1}: *{r1:.2f} ₽* ({t1:+.2f}%)\n{c2}: *{r2:.2f} ₽* ({t2:+.2f}%)\n\n"
+        f"📈 Сильнее: *{better}*", parse_mode='Markdown', reply_markup=back_menu(update.effective_chat.id))
+
+
+async def portfolio(update, context):
+    chat_id = update.effective_chat.id
+    rows = db_exec("SELECT code, amount FROM portfolio WHERE chat_id=?", (chat_id,), 'all')
+    if not rows:
+        await update.message.reply_text("💼 Портфель пуст. /add 100 USD"); return
+    rates = get_rates([r[0] for r in rows])
+    if not rates:
+        await update.message.reply_text("⚠️ Нет данных"); return
+    total = 0; lines = ["💼 *Портфель:*\n"]
+    for code, amount in rows:
+        v = amount * rates.get(code, 0); total += v
+        lines.append(f"{code}: {amount:.2f} × {rates.get(code, 0):.2f} = *{v:,.2f} ₽*".replace(',', ' '))
+    lines.append(f"\n💰 *Итого: {total:,.2f} ₽*".replace(',', ' '))
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown', reply_markup=back_menu(chat_id))
 
 
 async def add_to_portfolio(update, context):
@@ -410,68 +547,45 @@ async def add_to_portfolio(update, context):
         amount = float(context.args[0].replace(',', '.'))
         code = context.args[1].upper()
     except ValueError:
-        await update.message.reply_text("Сумма должна быть числом"); return
+        await update.message.reply_text("Сумма — число"); return
     if code not in CURRENCIES:
-        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
+        await update.message.reply_text("Валюта не найдена"); return
     chat_id = update.effective_chat.id
     old = db_exec("SELECT amount FROM portfolio WHERE chat_id=? AND code=?", (chat_id, code), 'one')
     new_amount = (old[0] if old else 0) + amount
     db_exec("INSERT OR REPLACE INTO portfolio VALUES (?, ?, ?)", (chat_id, code, new_amount))
-    await update.message.reply_text(f"✅ {code}: {new_amount:.2f} в портфеле")
-
-
-async def portfolio(update, context):
-    chat_id = update.effective_chat.id
-    rows = db_exec("SELECT code, amount FROM portfolio WHERE chat_id=?", (chat_id,), 'all')
-    if not rows:
-        await update.message.reply_text("💼 Портфель пуст. Добавь: /add 100 USD"); return
-    rates = get_rates([r[0] for r in rows])
-    if not rates:
-        await update.message.reply_text("⚠️ Нет данных"); return
-    total = 0; lines = ["💼 *Твой портфель:*\n"]
-    for code, amount in rows:
-        rate_val = rates.get(code, 0); value = amount * rate_val; total += value
-        lines.append(f"{code}: {amount:.2f} × {rate_val:.2f} = *{value:,.2f} ₽*".replace(',', ' '))
-    lines.append(f"\n💰 *Итого: {total:,.2f} ₽*".replace(',', ' '))
-    lines.append("\n_Удалить: /remove USD_")
-    await update.message.reply_text("\n".join(lines), parse_mode='Markdown',
-                                     reply_markup=back_menu(chat_id))
+    await update.message.reply_text(f"✅ {code}: {new_amount:.2f}")
 
 
 async def remove_from_portfolio(update, context):
     if not context.args:
         await update.message.reply_text("Формат: /remove USD"); return
-    code = context.args[0].upper()
-    db_exec("DELETE FROM portfolio WHERE chat_id=? AND code=?", (update.effective_chat.id, code))
-    await update.message.reply_text(f"🗑 {code} удалён")
+    db_exec("DELETE FROM portfolio WHERE chat_id=? AND code=?", (update.effective_chat.id, context.args[0].upper()))
+    await update.message.reply_text("🗑 Удалено")
 
 
 async def alert(update, context):
     if len(context.args) != 3:
         await update.message.reply_text("Формат: /alert USD > 95"); return
-    code = context.args[0].upper(); direction = context.args[1]
-    if code not in CURRENCIES:
-        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
-    if direction not in ('>', '<'):
-        await update.message.reply_text("Направление: > или <"); return
+    code = context.args[0].upper(); d = context.args[1]
+    if code not in CURRENCIES or d not in ('>', '<'):
+        await update.message.reply_text("Проверь формат"); return
     try:
         target = float(context.args[2].replace(',', '.'))
     except ValueError:
         await update.message.reply_text("Цель — число"); return
     db_exec("INSERT INTO alerts (chat_id, code, direction, target) VALUES (?, ?, ?, ?)",
-            (update.effective_chat.id, code, direction, target))
-    await update.message.reply_text(f"🎯 Алерт: {code} {direction} {target} ₽")
+            (update.effective_chat.id, code, d, target))
+    await update.message.reply_text(f"🎯 {code} {d} {target} ₽")
 
 
 async def myalerts(update, context):
-    rows = db_exec("SELECT id, code, direction, target FROM alerts WHERE chat_id=?",
-                   (update.effective_chat.id,), 'all')
+    rows = db_exec("SELECT id, code, direction, target FROM alerts WHERE chat_id=?", (update.effective_chat.id,), 'all')
     if not rows:
-        await update.message.reply_text("Нет алертов. /alert USD > 95"); return
-    lines = ["🎯 *Твои алерты:*"]
+        await update.message.reply_text("Нет алертов"); return
+    lines = ["🎯 *Алерты:*"]
     for i, c, d, t in rows:
         lines.append(f"#{i} {c} {d} {t} ₽")
-    lines.append("\n_Удалить: /delalert 1_")
     await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
 
 
@@ -480,33 +594,10 @@ async def delalert(update, context):
         await update.message.reply_text("Формат: /delalert 1"); return
     try:
         i = int(context.args[0])
+        db_exec("DELETE FROM alerts WHERE id=? AND chat_id=?", (i, update.effective_chat.id))
+        await update.message.reply_text(f"🗑 #{i}")
     except ValueError:
-        await update.message.reply_text("ID — число"); return
-    db_exec("DELETE FROM alerts WHERE id=? AND chat_id=?", (i, update.effective_chat.id))
-    await update.message.reply_text(f"🗑 Алерт #{i} удалён")
-
-
-async def mysubs_webapp(update, context):
-    subs = db_get_subs(update.effective_chat.id)
-    if not subs:
-        await update.message.reply_text("_Пусто_", parse_mode='Markdown')
-        return
-    lines = ["📋 *Подписки:*"]
-    for c, t in subs.items():
-        lines.append(f"{c}: порог {t} ₽")
-    await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
-
-
-async def myalerts_webapp(update, context):
-    rows = db_exec("SELECT id, code, direction, target FROM alerts WHERE chat_id=?",
-                   (update.effective_chat.id,), 'all')
-    if not rows:
-        await update.message.reply_text("_Пусто_", parse_mode='Markdown')
-        return
-    lines = ["🎯 *Алерты:*"]
-    for i, c, d, t in rows:
-        lines.append(f"#{i} {c} {d} {t} ₽")
-    await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
+        await update.message.reply_text("ID — число")
 
 
 async def crypto(update, context):
@@ -520,7 +611,7 @@ async def crypto(update, context):
     except Exception:
         await update.message.reply_text("⚠️ Ошибка"); return
     if coin not in data:
-        await update.message.reply_text("Монета не найдена"); return
+        await update.message.reply_text("Не найдено"); return
     p = data[coin]
     await update.message.reply_text(f"💰 *{coin.upper()}*\n{p.get('rub', '?'):,} ₽\n${p.get('usd', '?')}".replace(',', ' '), parse_mode='Markdown')
 
@@ -530,27 +621,27 @@ async def subscribe(update, context):
         await update.message.reply_text("Формат: /subscribe USD 2"); return
     code = context.args[0].upper()
     if code not in CURRENCIES:
-        await update.message.reply_text(f"Доступно: {', '.join(CURRENCIES)}"); return
+        await update.message.reply_text("Валюта не найдена"); return
     try:
         thr = float(context.args[1].replace(',', '.'))
     except ValueError:
         await update.message.reply_text("Порог — число"); return
     db_add_sub(update.effective_chat.id, code, thr)
-    await update.message.reply_text(f"✅ Уведомлю при изменении {code} на {thr} ₽+")
+    await update.message.reply_text(f"✅ {code} порог {thr} ₽")
 
 
 async def unsubscribe(update, context):
     db_remove_subs(update.effective_chat.id)
-    await update.message.reply_text("🔕 Все уведомления отключены.")
+    await update.message.reply_text("🔕 Отключено")
 
 
 async def mysubs(update, context):
     subs = db_get_subs(update.effective_chat.id)
     if not subs:
-        await update.message.reply_text("Нет подписок."); return
+        await update.message.reply_text("Нет подписок"); return
     lines = ["📋 *Подписки:*"]
     for c, t in subs.items():
-        lines.append(f"{c}: порог {t} ₽")
+        lines.append(f"{c}: {t} ₽")
     await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
 
 
@@ -565,7 +656,7 @@ async def lang_cmd(update, context):
 async def digest(update, context):
     chat_id = update.effective_chat.id
     if not context.args:
-        await update.message.reply_text("Формат: /digest 09:00 или /digest off"); return
+        await update.message.reply_text("Формат: /digest 09:00 | off"); return
     val = context.args[0].lower()
     if val == 'off':
         db_set_digest(chat_id, None)
@@ -577,10 +668,11 @@ async def digest(update, context):
         await update.message.reply_text("Формат: /digest 09:00"); return
     t = f"{h:02d}:{m:02d}"
     db_set_digest(chat_id, t)
-    await update.message.reply_text(f"✅ Сводка будет в {t} МСК")
+    await update.message.reply_text(f"✅ Сводка в {t} МСК")
 
 
-async def stats(update, context):
+# ─── ADMIN ─────────────────────────────────────────────────
+async def admin(update, context):
     if ADMIN_ID and update.effective_user.id != ADMIN_ID:
         await update.message.reply_text("⛔ Нет доступа"); return
     users = db_exec("SELECT COUNT(*) FROM users", (), 'one')[0]
@@ -588,12 +680,129 @@ async def stats(update, context):
     alerts_count = db_exec("SELECT COUNT(*) FROM alerts", (), 'one')[0]
     portfolios = db_exec("SELECT COUNT(DISTINCT chat_id) FROM portfolio", (), 'one')[0]
     await update.message.reply_text(
-        f"📊 *Статистика бота*\n\n"
+        f"👑 *Админ-панель*\n\n"
         f"👥 Пользователей: *{users}*\n"
         f"🔔 Подписок: *{subs_count}*\n"
         f"🎯 Алертов: *{alerts_count}*\n"
-        f"💼 Портфелей: *{portfolios}*",
+        f"💼 Портфелей: *{portfolios}*\n\n"
+        f"📢 `/broadcast текст` — рассылка\n"
+        f"📋 `/users` — список юзеров",
         parse_mode='Markdown')
+
+
+async def broadcast(update, context):
+    if ADMIN_ID and update.effective_user.id != ADMIN_ID:
+        await update.message.reply_text("⛔"); return
+    if not context.args:
+        await update.message.reply_text("Формат: /broadcast текст"); return
+    text = " ".join(context.args)
+    users = db_all_users()
+    ok, fail = 0, 0
+    await update.message.reply_text(f"📢 Рассылка {len(users)} юзерам...")
+    for (chat_id,) in users:
+        try:
+            await context.bot.send_message(chat_id, f"📢 *Объявление:*\n\n{text}", parse_mode='Markdown')
+            ok += 1
+        except Exception:
+            fail += 1
+    await update.message.reply_text(f"✅ Отправлено: {ok}, ошибок: {fail}")
+
+
+async def users_list(update, context):
+    if ADMIN_ID and update.effective_user.id != ADMIN_ID:
+        await update.message.reply_text("⛔"); return
+    rows = db_exec("SELECT chat_id, username, first_name, lang FROM users LIMIT 50", (), 'all')
+    lines = [f"👥 *Пользователи (топ-50 из {len(rows)}):*"]
+    for cid, un, fn, lg in rows:
+        lines.append(f"`{cid}` @{un or '-'} — {fn or '-'} ({lg})")
+    await update.message.reply_text("\n".join(lines), parse_mode='Markdown')
+
+
+async def stats(update, context):
+    await admin(update, context)
+
+
+# ─── WEBAPP DATA ───────────────────────────────────────────
+async def webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    try:
+        cmd = json.loads(update.effective_message.web_app_data.data).get('cmd', '')
+    except Exception:
+        cmd = update.effective_message.web_app_data.data or ''
+    if not cmd.startswith('/'):
+        await update.message.reply_text(f"Команда: {cmd}"); return
+    parts = cmd[1:].split()
+    if not parts: return
+    context.args = parts[1:]
+    handlers = {
+        'rate': rate, 'lang': lang_cmd, 'mysubs': mysubs, 'myalerts': myalerts,
+        'subscribe': subscribe, 'alert': alert, 'history': history, 'compare': compare,
+        'digest': digest, 'portfolio': portfolio, 'autosub': autosub,
+    }
+    if parts[0] in handlers:
+        await handlers[parts[0]](update, context)
+
+
+# ─── BUTTON CLICKS ─────────────────────────────────────────
+async def button_click(update, context):
+    q = update.callback_query
+    await q.answer()
+    data = q.data
+    chat_id = q.message.chat_id
+
+    if data == "menu_back":
+        await q.edit_message_text(tr(chat_id, 'menu_label'), reply_markup=main_menu(chat_id)); return
+    if data == "menu_refresh" or data == "menu_rate":
+        rates = get_rates()
+        if not rates:
+            await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=main_menu(chat_id)); return
+        await q.edit_message_text(rates_text(rates), parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_convert":
+        await q.edit_message_text("💸 `/convert 100 USD`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_trend":
+        await q.edit_message_text("📈 Выбери валюту:", reply_markup=currencies_menu("trend_")); return
+    if data == "menu_history":
+        await q.edit_message_text("📊 `/history USD 30`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_compare":
+        await q.edit_message_text("⚖️ `/compare USD EUR`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_portfolio":
+        rows = db_exec("SELECT code, amount FROM portfolio WHERE chat_id=?", (chat_id,), 'all')
+        if not rows:
+            await q.edit_message_text("💼 Пусто. /add 100 USD", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+        rates = get_rates([r[0] for r in rows])
+        total = 0; lines = ["💼 *Портфель:*\n"]
+        for code, amount in rows:
+            v = amount * (rates.get(code, 0) if rates else 0); total += v
+            lines.append(f"{code}: {amount:.2f} = *{v:,.2f} ₽*".replace(',', ' '))
+        lines.append(f"\n💰 *{total:,.2f} ₽*".replace(',', ' '))
+        await q.edit_message_text("\n".join(lines), parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_alert":
+        await q.edit_message_text("🎯 `/alert USD > 95`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_crypto":
+        await q.edit_message_text("💰 `/crypto BTC`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_subs":
+        await q.edit_message_text("🔔 `/subscribe USD 2`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
+    if data == "menu_lang":
+        langs = [['ru','🇷🇺'],['en','🇬🇧'],['de','🇩🇪'],['fr','🇫🇷'],['es','🇪🇸'],['tr','🇹🇷'],
+                 ['zh','🇨🇳'],['ja','🇯🇵'],['ar','🇸🇦'],['it','🇮🇹'],['pt','🇵🇹']]
+        rows = []
+        for i in range(0, len(langs), 4):
+            rows.append([InlineKeyboardButton(flag, callback_data=f"lang_{code}") for code, flag in langs[i:i+4]])
+        rows.append([InlineKeyboardButton(tr(chat_id, 'menu_back'), callback_data="menu_back")])
+        await q.edit_message_text("🌐 Language:", reply_markup=InlineKeyboardMarkup(rows)); return
+    if data.startswith("lang_"):
+        db_set_lang(chat_id, data.split("_")[1])
+        await q.edit_message_text(tr(chat_id, 'lang_ok'), reply_markup=main_menu(chat_id)); return
+    if data.startswith("trend_"):
+        code = data.split("_")[1]
+        now = get_rates([code]); old = get_rate_historical(code, 7)
+        if not now or not old:
+            await q.edit_message_text("⚠️ Нет данных", reply_markup=back_menu(chat_id)); return
+        diff = now[code] - old; pct = (diff / old) * 100
+        arrow = "📈" if diff > 0 else "📉"
+        await q.edit_message_text(
+            f"{arrow} *{code}*\n\nСейчас: *{now[code]:.2f} ₽*\n7д назад: *{old:.2f} ₽*\n"
+            f"Δ: *{diff:+.2f} ₽* ({pct:+.2f}%)",
+            parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
 
 
 async def inline_query(update, context):
@@ -613,108 +822,6 @@ async def inline_query(update, context):
     await update.inline_query.answer(results, cache_time=60)
 
 
-async def webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    try:
-        data = update.effective_message.web_app_data.data
-        payload = json.loads(data)
-        cmd = payload.get('cmd', '')
-    except Exception:
-        cmd = update.effective_message.web_app_data.data if update.effective_message.web_app_data else ''
-
-    if not cmd.startswith('/'):
-        await update.message.reply_text(f"Команда: {cmd}")
-        return
-
-    parts = cmd[1:].split()
-    if not parts:
-        return
-    cmd_name = parts[0]
-    context.args = parts[1:]
-
-    handlers = {
-        'rate': rate, 'lang': lang_cmd, 'mysubs': mysubs,
-        'myalerts': myalerts, 'subscribe': subscribe,
-        'alert': alert, 'history': history, 'compare': compare,
-        'digest': digest, 'portfolio': portfolio,
-        'mysubs_webapp': mysubs_webapp, 'myalerts_webapp': myalerts_webapp,
-        'autosub': autosub,
-    }
-    if cmd_name in handlers:
-        await handlers[cmd_name](update, context)
-    else:
-        await update.message.reply_text(f"Неизвестная команда: {cmd}")
-
-
-async def button_click(update, context):
-    q = update.callback_query
-    await q.answer()
-    data = q.data
-    chat_id = q.message.chat_id
-
-    if data == "menu_back":
-        await q.edit_message_text(tr(chat_id, 'menu_label'), reply_markup=main_menu(chat_id)); return
-    if data == "menu_refresh":
-        rates = get_rates()
-        if not rates:
-            await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=main_menu(chat_id)); return
-        await q.edit_message_text(rates_text(rates), parse_mode='Markdown', reply_markup=main_menu(chat_id)); return
-    if data == "menu_rate":
-        rates = get_rates()
-        if not rates:
-            await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=back_menu(chat_id)); return
-        await q.edit_message_text(rates_text(rates), parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_convert":
-        await q.edit_message_text("💸 `/convert 100 USD`\n`/convert 100 USD EUR`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_trend":
-        await q.edit_message_text("📈 Выбери валюту:", reply_markup=currencies_menu("trend_")); return
-    if data == "menu_history":
-        await q.edit_message_text("📊 `/history USD 30`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_compare":
-        await q.edit_message_text("⚖️ `/compare USD EUR`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_portfolio":
-        rows = db_exec("SELECT code, amount FROM portfolio WHERE chat_id=?", (chat_id,), 'all')
-        if not rows:
-            await q.edit_message_text("💼 Портфель пуст.\nДобавь: `/add 100 USD`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-        rates = get_rates([r[0] for r in rows])
-        if not rates:
-            await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=back_menu(chat_id)); return
-        total = 0; lines = ["💼 *Портфель:*\n"]
-        for code, amount in rows:
-            rate_val = rates.get(code, 0); value = amount * rate_val; total += value
-            lines.append(f"{code}: {amount:.2f} × {rate_val:.2f} = *{value:,.2f} ₽*".replace(',', ' '))
-        lines.append(f"\n💰 *Итого: {total:,.2f} ₽*".replace(',', ' '))
-        await q.edit_message_text("\n".join(lines), parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_alert":
-        await q.edit_message_text("🎯 `/alert USD > 95`\n📋 `/myalerts`\n🗑 `/delalert 1`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_crypto":
-        await q.edit_message_text("💰 `/crypto BTC`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_subs":
-        await q.edit_message_text("🔔 `/subscribe USD 2`\n📋 `/mysubs`\n⏰ `/digest 09:00`", parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-    if data == "menu_lang":
-        kb = [[InlineKeyboardButton("🇷🇺 Русский", callback_data="lang_ru"),
-               InlineKeyboardButton("🇬🇧 English", callback_data="lang_en")],
-              [InlineKeyboardButton("🇩🇪 Deutsch", callback_data="lang_de"),
-               InlineKeyboardButton("🇫🇷 Français", callback_data="lang_fr")],
-              [InlineKeyboardButton("🇪🇸 Español", callback_data="lang_es"),
-               InlineKeyboardButton("🇹🇷 Türkçe", callback_data="lang_tr")],
-              [InlineKeyboardButton(tr(chat_id, 'menu_back'), callback_data="menu_back")]]
-        await q.edit_message_text("Язык / Language:", reply_markup=InlineKeyboardMarkup(kb)); return
-    if data.startswith("lang_"):
-        db_set_lang(chat_id, data.split("_")[1])
-        await q.edit_message_text(tr(chat_id, 'lang_ok'), reply_markup=main_menu(chat_id)); return
-    if data.startswith("trend_"):
-        code = data.split("_")[1]
-        now = get_rates([code]); old = get_rate_historical(code, 7)
-        if not now or not old:
-            await q.edit_message_text(tr(chat_id, 'no_data'), reply_markup=back_menu(chat_id)); return
-        diff = now[code] - old; pct = (diff / old) * 100
-        arrow = "📈" if diff > 0 else "📉"
-        await q.edit_message_text(
-            f"{arrow} *{code}*\n\nСейчас: *{now[code]:.2f} ₽*\n7 дней назад: *{old:.2f} ₽*\n"
-            f"Изменение: *{diff:+.2f} ₽* ({pct:+.2f}%)",
-            parse_mode='Markdown', reply_markup=back_menu(chat_id)); return
-
-
 # ─── SCHEDULER ─────────────────────────────────────────────
 async def check_rates(app):
     global last_rates
@@ -731,19 +838,15 @@ async def check_rates(app):
             if abs(diff) >= thr:
                 arrow = "📈" if diff > 0 else "📉"
                 try:
-                    await app.bot.send_message(
-                        chat_id,
+                    await app.bot.send_message(chat_id,
                         f"{arrow} {code} {'вырос' if diff > 0 else 'упал'} на {abs(diff):.2f} ₽\n"
-                        f"Сейчас: *{val:.2f} ₽*\nБыло: {old:.2f} ₽",
-                        parse_mode='Markdown')
+                        f"Сейчас: *{val:.2f} ₽*", parse_mode='Markdown')
                 except Exception as e:
                     logging.error(e)
-    for i, chat_id, code, direction, target in db_exec(
-            "SELECT id, chat_id, code, direction, target FROM alerts", (), 'all'):
+    for i, chat_id, code, direction, target in db_exec("SELECT id, chat_id, code, direction, target FROM alerts", (), 'all'):
         val = new.get(code)
         if not val: continue
-        hit = (direction == '>' and val >= target) or (direction == '<' and val <= target)
-        if hit:
+        if (direction == '>' and val >= target) or (direction == '<' and val <= target):
             try:
                 await app.bot.send_message(chat_id, f"🎯 {code} {direction} {target} ₽ → *{val:.2f} ₽*", parse_mode='Markdown')
                 db_exec("DELETE FROM alerts WHERE id=?", (i,))
@@ -759,7 +862,7 @@ async def digest_loop(app):
     for chat_id, lang in db_get_digest_users():
         if db_get_user(chat_id)['digest_time'] != now_msk: continue
         try:
-            lines = ["☀️ Доброе утро! Курсы:"]
+            lines = ["☀️ Курсы:"]
             for c, v in rates.items():
                 lines.append(f"{CURRENCY_NAMES.get(c, c)} ({c}): *{v:.2f} ₽*")
             await app.bot.send_message(chat_id, "\n".join(lines), parse_mode='Markdown')
@@ -774,18 +877,22 @@ async def post_init(app):
     sched.add_job(check_rates, 'interval', seconds=CHECK_INTERVAL, args=[app])
     sched.add_job(digest_loop, 'interval', minutes=1, args=[app])
     sched.start()
-    logging.info(f"✅ Автопроверка запущена. WebApp: {WEBAPP_URL}")
+    logging.info(f"✅ Запущено. WebApp: {WEBAPP_URL}")
 
 
 def main():
     if not TOKEN:
-        raise SystemExit("❌ Не задан BOT_TOKEN")
+        raise SystemExit("❌ Нет BOT_TOKEN")
     app = Application.builder().token(TOKEN).post_init(post_init).build()
 
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("autosub", autosub))
     app.add_handler(CommandHandler("rate", rate))
     app.add_handler(CommandHandler("trend", trend))
+    app.add_handler(CommandHandler("forecast", forecast_cmd))
+    app.add_handler(CommandHandler("metals", metals_cmd))
+    app.add_handler(CommandHandler("oil", oil_cmd))
+    app.add_handler(CommandHandler("stocks", stocks_cmd))
     app.add_handler(CommandHandler("convert", convert))
     app.add_handler(CommandHandler("history", history))
     app.add_handler(CommandHandler("compare", compare))
@@ -795,8 +902,6 @@ def main():
     app.add_handler(CommandHandler("alert", alert))
     app.add_handler(CommandHandler("myalerts", myalerts))
     app.add_handler(CommandHandler("delalert", delalert))
-    app.add_handler(CommandHandler("mysubs_webapp", mysubs_webapp))
-    app.add_handler(CommandHandler("myalerts_webapp", myalerts_webapp))
     app.add_handler(CommandHandler("crypto", crypto))
     app.add_handler(CommandHandler("subscribe", subscribe))
     app.add_handler(CommandHandler("unsubscribe", unsubscribe))
@@ -804,6 +909,9 @@ def main():
     app.add_handler(CommandHandler("lang", lang_cmd))
     app.add_handler(CommandHandler("digest", digest))
     app.add_handler(CommandHandler("stats", stats))
+    app.add_handler(CommandHandler("admin", admin))
+    app.add_handler(CommandHandler("broadcast", broadcast))
+    app.add_handler(CommandHandler("users", users_list))
     app.add_handler(InlineQueryHandler(inline_query))
     app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, webapp_data))
     app.add_handler(CallbackQueryHandler(button_click, pattern="^(menu_|lang_|trend_)"))
