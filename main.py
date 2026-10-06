@@ -31,6 +31,9 @@ CURRENCY_NAMES = {
     'KRW': 'Вона', 'INR': 'Рупия', 'BRL': 'Реал',
 }
 
+AUTO_CURRENCIES = ['USD', 'EUR', 'KZT']
+AUTO_THRESHOLD = 1.0
+
 TEXTS = {
     'ru': {
         'menu_app': '📱 Открыть приложение',
@@ -40,7 +43,6 @@ TEXTS = {
         'menu_portfolio': '💼 Портфель', 'menu_alert': '🎯 Целевой',
         'menu_crypto': '💰 Крипта', 'menu_subs': '🔔 Подписки',
         'menu_lang': '🌐 Язык', 'menu_back': '◀️ Назад',
-        'rates_header': '💱 *Курсы к рублю:*',
         'menu_label': 'Меню 👇',
         'lang_ok': '✅ Язык: Русский',
         'no_data': '⚠️ Нет данных',
@@ -53,7 +55,6 @@ TEXTS = {
         'menu_portfolio': '💼 Portfolio', 'menu_alert': '🎯 Alert',
         'menu_crypto': '💰 Crypto', 'menu_subs': '🔔 Alerts',
         'menu_lang': '🌐 Language', 'menu_back': '◀️ Back',
-        'rates_header': '💱 *Rates to RUB:*',
         'menu_label': 'Menu 👇',
         'lang_ok': '✅ Language: English',
         'no_data': '⚠️ No data',
@@ -207,23 +208,40 @@ def rates_text(rates):
 async def start(update, context):
     chat_id = update.effective_chat.id
     db_get_user(chat_id)
+    # Автоуведомления для новых пользователей
+    if not db_get_subs(chat_id):
+        for c in AUTO_CURRENCIES:
+            db_add_sub(chat_id, c, AUTO_THRESHOLD)
     name = update.effective_user.first_name or "друг"
     text = (
         f"⚡️ *{name}*, привет!\n\n🛰 *Валютный Радар*\n\n"
-        "📱 Открой приложение — там всё наглядно!\n\n"
-        "💱 /rate — курсы\n📈 /trend USD — тренд\n"
-        "💸 /convert 100 USD — конвертер\n"
-        "📊 /history USD 30 — история\n"
-        "⚖️ /compare USD EUR — сравнить\n"
-        "💼 /add 100 USD — портфель\n"
-        "🎯 /alert USD > 95 — целевой курс\n"
-        "💰 /crypto BTC — крипта\n"
-        "🔔 /subscribe USD 2 — уведомления\n"
-        "⏰ /digest 09:00 — сводка\n"
-        "🌐 /lang en — язык\n"
-        "📋 /mysubs — подписки"
+        "🔔 Автоуведомления включены: сообщу, если USD/EUR/KZT изменится на 1 ₽+\n\n"
+        "📱 В приложении всё наглядно\n\n"
+        "🌐 /lang en — English\n"
+        "🔕 /autosub off — выключить уведомления"
     )
     await update.message.reply_text(text, parse_mode='Markdown', reply_markup=main_menu(chat_id))
+
+
+async def autosub(update, context):
+    chat_id = update.effective_chat.id
+    if not context.args or context.args[0].lower() not in ('on', 'off'):
+        await update.message.reply_text("Формат: /autosub on | /autosub off")
+        return
+    if context.args[0].lower() == 'on':
+        for c in AUTO_CURRENCIES:
+            db_add_sub(chat_id, c, AUTO_THRESHOLD)
+        await update.message.reply_text("🔔 Автоуведомления включены (USD, EUR, KZT · порог 1 ₽)")
+    else:
+        for c in AUTO_CURRENCIES:
+            db_exec("DELETE FROM subs WHERE chat_id=? AND code=?", (chat_id, c))
+        subs_left = db_get_subs(chat_id)
+        if not subs_left:
+            subscribers_cache.discard(chat_id)
+            thresholds_cache.pop(chat_id, None)
+        else:
+            thresholds_cache[chat_id] = subs_left
+        await update.message.reply_text("🔕 Автоуведомления отключены")
 
 
 async def rate(update, context):
@@ -411,7 +429,6 @@ async def delalert(update, context):
 
 
 async def mysubs_webapp(update, context):
-    """Возвращает подписки пользователя из WebApp."""
     subs = db_get_subs(update.effective_chat.id)
     if not subs:
         await update.message.reply_text("_Пусто_", parse_mode='Markdown')
@@ -423,7 +440,6 @@ async def mysubs_webapp(update, context):
 
 
 async def myalerts_webapp(update, context):
-    """Возвращает алерты пользователя из WebApp."""
     rows = db_exec("SELECT id, code, direction, target FROM alerts WHERE chat_id=?",
                    (update.effective_chat.id,), 'all')
     if not rows:
@@ -467,7 +483,7 @@ async def subscribe(update, context):
 
 async def unsubscribe(update, context):
     db_remove_subs(update.effective_chat.id)
-    await update.message.reply_text("🔕 Уведомления отключены.")
+    await update.message.reply_text("🔕 Все уведомления отключены.")
 
 
 async def mysubs(update, context):
@@ -540,7 +556,6 @@ async def inline_query(update, context):
 
 
 async def webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Принимает команды из WebApp и выполняет их."""
     try:
         data = update.effective_message.web_app_data.data
         payload = json.loads(data)
@@ -564,6 +579,7 @@ async def webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         'alert': alert, 'history': history, 'compare': compare,
         'digest': digest, 'portfolio': portfolio,
         'mysubs_webapp': mysubs_webapp, 'myalerts_webapp': myalerts_webapp,
+        'autosub': autosub,
     }
     if cmd_name in handlers:
         await handlers[cmd_name](update, context)
@@ -644,6 +660,7 @@ async def check_rates(app):
     if not new: return
     if not last_rates:
         last_rates = new.copy(); return
+    # Пороги
     for chat_id in list(subscribers_cache):
         user_thr = thresholds_cache.get(chat_id, {})
         for code, val in new.items():
@@ -653,9 +670,14 @@ async def check_rates(app):
             if abs(diff) >= thr:
                 arrow = "📈" if diff > 0 else "📉"
                 try:
-                    await app.bot.send_message(chat_id, f"{arrow} {code} {diff:+.2f} ₽ → {val:.2f} ₽")
+                    await app.bot.send_message(
+                        chat_id,
+                        f"{arrow} {code} {'вырос' if diff > 0 else 'упал'} на {abs(diff):.2f} ₽\n"
+                        f"Сейчас: *{val:.2f} ₽*\nБыло: {old:.2f} ₽",
+                        parse_mode='Markdown')
                 except Exception as e:
                     logging.error(e)
+    # Целевые алерты
     for i, chat_id, code, direction, target in db_exec(
             "SELECT id, chat_id, code, direction, target FROM alerts", (), 'all'):
         val = new.get(code)
@@ -701,6 +723,7 @@ def main():
     app = Application.builder().token(TOKEN).post_init(post_init).build()
 
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("autosub", autosub))
     app.add_handler(CommandHandler("rate", rate))
     app.add_handler(CommandHandler("trend", trend))
     app.add_handler(CommandHandler("convert", convert))
